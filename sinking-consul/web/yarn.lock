@@ -4622,9 +4622,9 @@ ee-first@1.1.1:
   integrity sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==
 
 electron-to-chromium@^1.5.486:
-  version "1.5.508"
-  resolved "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.508.tgz#2c9bce39f937c9094e82e96d78dce0e2aa7f1dd4"
-  integrity sha512-DfBuqAC5g5yYB89ZFtyngJbzHHFyM2+P5llLo8NqgMxPAAtbCrZ5JMOu/Jb9Xc8iiXfymzyrz8j7xfM4Zj4JVA==
+  version "1.5.511"
+  resolved "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.511.tgz#a3f59d71eb8dd1e168a65630951bbee55d3639c2"
+  integrity sha512-QNtMvwPwR+V6o22/rK59BeKI7BQSElZysdRb1jZUEYBMZ1B+5dGm2fVU2u0t0tyteFsu9oVTI41/M37GQpAWcA==
 
 elliptic@^6.6.1:
   version "6.6.1"
@@ -6655,9 +6655,9 @@ lru-cache@^5.1.1:
     yallist "^3.0.2"
 
 magic-string@^1.1.0:
-  version "1.5.0"
-  resolved "https://registry.npmjs.org/magic-string/-/magic-string-1.5.0.tgz#edd958bf183c2db4fd278c9f6d16b56152089ff6"
-  integrity sha512-BwC5l3uC6a3G0/UsDKnicfm5ZMaXbvHxwxqMuAlJ4mhdEMgkYA/+1MhKTXEbhFYfbXfiaBUHHnf0Ye0r7mTXaw==
+  version "1.5.1"
+  resolved "https://registry.npmjs.org/magic-string/-/magic-string-1.5.1.tgz#f58c9fa55286a043b203e24e77316e347440ccb8"
+  integrity sha512-moag5MKy0yEu7j9XCuhob2sKCCnflNEAS3hIDi1Pra8zmU+V+A2rLXYzIvibdYWyAXW6ZPhYBMcgGsweR+uEWA==
   dependencies:
     "@jridgewell/sourcemap-codec" "^1.6.0"
 
@@ -8358,9 +8358,9 @@ sass@1.54.0:
     source-map-js ">=0.6.2 <2.0.0"
 
 sax@^1.2.4, sax@^1.5.0:
-  version "1.6.2"
-  resolved "https://registry.npmjs.org/sax/-/sax-1.6.2.tgz#3e29dd4eced42b91e94e8916eae7aa98f87de308"
-  integrity sha512-LsruXmwJLcJOFrllGfJTKFz77aqsretbvwhNhEW3Pk9t4M5WNiwT8wdxoHBnupsMVIw8LSGd/ZoXsWHo12YTew==
+  version "1.8.1"
+  resolved "https://registry.npmjs.org/sax/-/sax-1.8.1.tgz#15ead9f64ca92bd97beae32dca8ed8010a93f9ca"
+  integrity sha512-eeTfYeNqx5qwVmnVcjreqzKR0tI7o/eTIKSEUjD3Wwje1jnjM0tJSvt4uCgn3HuXbBe7gC58sGhMklF6uCSOpQ==
 
 scheduler@^0.23.2:
   version "0.23.2"
@@ -8561,10 +8561,10 @@ single-spa@^5.9.2:
   resolved "https://registry.npmjs.org/single-spa/-/single-spa-5.9.5.tgz#f47b3c91b009ebc3b224dd1086ef2b2dac524373"
   integrity sha512-9SQdmsyz4HSP+3gs6PJzhkaMEg+6zTlu9oxIghnwUX3eq+ajq4ft5egl0iyR55LAmO/UwvU8NgIWs/ZyQMa6dw==
 
-sinking-antd@^1.3.0:
-  version "1.3.0"
-  resolved "https://registry.npmjs.org/sinking-antd/-/sinking-antd-1.3.0.tgz#ed41e1a9a2af2d2ec0038354467938a342bbd1ec"
-  integrity sha512-M8qWcboLMguXqe78upCbXI4T5jdE92+lWGoyaWI6loqhGRgX3IGCw3q90x+WK6Ss/I+VOUqpd2V38AiGegIx/Q==
+sinking-antd@^1.3.1:
+  version "1.3.1"
+  resolved "https://registry.npmjs.org/sinking-antd/-/sinking-antd-1.3.1.tgz#9a67ab26b35f23f8b8034c062e411ce27b5876cc"
+  integrity sha512-IdB4AdMnlb2afnjMLzw70190yFsl2mEo3uC94l5xcgc5ogShxARf0Mh494cgQjD0y2XjYDqJQtBFO2Aj0gAYWA==
   dependencies:
     "@ant-design/icons" "^6.3.4"
     antd "^6.7.2"
