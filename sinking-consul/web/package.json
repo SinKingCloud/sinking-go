@@ -14,7 +14,7 @@
     "antd": "^6.7.4",
     "antd-style": "^4.1.0",
     "go-captcha-react": "^1.0.5",
-    "sinking-antd": "^1.3.1",
+    "sinking-antd": "^1.3.2",
     "umi": "^4.7.46",
     "umi-request": "^1.4.0"
   },
