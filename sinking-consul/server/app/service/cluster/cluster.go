@@ -1,8 +1,10 @@
 package cluster
 
 import (
-	"crypto/tls"
 	"net/http"
+	"sync"
+	"time"
+
 	"server/app/model"
 	"server/app/repository/cluster"
 	"server/app/service/config"
@@ -10,8 +12,6 @@ import (
 	"server/app/service/setting"
 	"server/app/util/cache"
 	"server/app/util/page"
-	"sync"
-	"time"
 )
 
 // Service 集群服务接口
@@ -21,15 +21,17 @@ type Service interface {
 	CountAll() (int64, error)
 	Each(fun func(key string, value *model.Cluster) bool)
 	Register(address string)
+	MarkOfflineBefore(cutoff int64)
 	GetLocalAddr() string
 	RegisterRemoteService(remoteAddress string) error
 	SynchronizeRemoteData(remoteAddress string) error
-	SyncDataLock() error
-	SyncDataUnLock() error
-	ChangeAllClusterLockStatus(status int) error
-	DeleteAllClusterData(configs []*model.Config, nodes []*model.Node)
-	UpdateAllClusterData(configs *ConfigUpdateValidate, nodes *NodeUpdateValidate)
-	CreateAllClusterData(config *model.Config, node *model.Node)
+	SyncDataLock(owner string) error
+	SyncDataUnLock(owner string) error
+	CreateConfig(data *model.Config) error
+	UpdateConfig(data *ConfigUpdateValidate) error
+	DeleteConfig(keys []*model.Config) error
+	UpdateNode(data *NodeUpdateValidate) error
+	DeleteNode(addresses []string) error
 	Save() error
 }
 
@@ -41,16 +43,23 @@ type service struct {
 	nodeService   node.Service
 	configService config.Service
 
-	once                   sync.Once
-	syncDataCoroutineCount int64
-	clusterPool            sync.Map
-	globalClient           *http.Client
+	saveMu       sync.Mutex
+	saved        map[string]*model.Cluster
+	syncMu       sync.Mutex
+	syncCount    int
+	lockOwner    string
+	lockUntil    time.Time
+	syncDone     chan struct{}
+	nodeSync     sync.Map // 远端地址 -> *nodeSyncState
+	clusterPool  sync.Map
+	globalClient *http.Client
 }
 
 // NewService 创建集群服务
 func NewService(repository cluster.Interface, cache cache.Interface, setting setting.Service, nodeService node.Service, configService config.Service) Service {
 	s := &service{
 		repository:    repository,
+		saved:         make(map[string]*model.Cluster),
 		cache:         cache,
 		setting:       setting,
 		nodeService:   nodeService,
@@ -62,9 +71,6 @@ func NewService(repository cluster.Interface, cache cache.Interface, setting set
 				IdleConnTimeout:     30 * time.Second,
 				DisableKeepAlives:   false,
 				TLSHandshakeTimeout: 5 * time.Second,
-				TLSClientConfig: &tls.Config{
-					InsecureSkipVerify: true,
-				},
 			},
 		},
 	}

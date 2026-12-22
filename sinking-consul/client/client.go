@@ -11,17 +11,18 @@ import (
 )
 
 type Client struct {
-	address []string //注册和配置中心地址
-	group   string   //所属群组
-	name    string   //服务名称
-	addr    string   //服务地址
-	token   string   //请求密钥
-	server  string   //使用的注册中心
+	address  []string               //注册和配置中心地址
+	group    string                 //所属群组
+	name     string                 //服务名称
+	addr     string                 //服务地址
+	token    string                 //请求密钥
+	server   atomic.Pointer[string] // 使用的注册中心
+	switchMu sync.Mutex
 	// 内部状态管理
-	ctx     context.Context
-	cancel  context.CancelFunc
-	wg      sync.WaitGroup
-	running int32 // 原子操作标识是否运行中
+	lifecycleMu sync.Mutex
+	ctx         context.Context
+	cancel      context.CancelFunc
+	wg          sync.WaitGroup
 	// 数据缓存和对应的独立锁
 	nodesMu   sync.RWMutex
 	nodes     map[string][]*Node // 节点缓存 key: serviceName, value: []*Node
@@ -31,8 +32,8 @@ type Client struct {
 	// 同步时间戳
 	nodeLastOperateTime   int64
 	configLastOperateTime int64
-	// 轮询计数器
-	pollCounter uint64
+	// 每个服务独立轮询，和节点列表一起更新。
+	pollCounters map[string]*atomic.Uint64
 	// RPC服务器
 	rpc *Rpc
 }
@@ -41,18 +42,16 @@ type Client struct {
 // group 服务分组
 // token 请求密钥
 func NewClient(address []string, group string, name string, addr string, token string) *Client {
-	ctx, cancel := context.WithCancel(context.Background())
 	c := &Client{
-		address: address,
-		group:   group,
-		name:    name,
-		addr:    addr,
-		token:   token,
-		ctx:     ctx,
-		cancel:  cancel,
-		nodes:   make(map[string][]*Node),
-		configs: make(map[string]*Config),
-		parsers: make(map[string]*ConfigParser),
+		address:      append([]string(nil), address...),
+		group:        group,
+		name:         name,
+		addr:         addr,
+		token:        token,
+		nodes:        make(map[string][]*Node),
+		pollCounters: make(map[string]*atomic.Uint64),
+		configs:      make(map[string]*Config),
+		parsers:      make(map[string]*ConfigParser),
 	}
 	c.rpc = NewRpc(c)
 	return c
@@ -60,12 +59,15 @@ func NewClient(address []string, group string, name string, addr string, token s
 
 // Connect 自动注册
 func (c *Client) Connect() error {
-	if !atomic.CompareAndSwapInt32(&c.running, 0, 1) {
+	c.lifecycleMu.Lock()
+	defer c.lifecycleMu.Unlock()
+	if c.cancel != nil {
 		return errors.New("客户端已经在运行中")
 	}
-	addr := c.getAddr(false)
-	if err := c.testing(addr); err != nil {
-		atomic.StoreInt32(&c.running, 0)
+	c.ctx, c.cancel = context.WithCancel(context.Background())
+	if err := c.selectServer(""); err != nil {
+		c.cancel()
+		c.cancel = nil
 		return errors.New("连接服务器失败: " + err.Error())
 	}
 
@@ -75,25 +77,30 @@ func (c *Client) Connect() error {
 	c.doSyncConfigs()
 
 	// 启动异步同步任务
-	c.wg.Add(1)
+	c.wg.Add(3)
 	go c.registerTask()
-	c.wg.Add(1)
 	go c.syncNodeTask()
-	c.wg.Add(1)
 	go c.syncConfigTask()
 	return nil
 }
 
-// Close 销毁实例
+// Close 停止后台同步并清理本次连接的缓存。
 func (c *Client) Close() error {
-	if !atomic.CompareAndSwapInt32(&c.running, 1, 0) {
+	c.lifecycleMu.Lock()
+	defer c.lifecycleMu.Unlock()
+	if c.cancel == nil {
 		return errors.New("客户端未在运行中")
 	}
 	c.cancel()
 	c.wg.Wait()
+	c.cancel = nil
+	c.server.Store(nil)
+	atomic.StoreInt64(&c.nodeLastOperateTime, 0)
+	atomic.StoreInt64(&c.configLastOperateTime, 0)
 	// 分别清理节点和配置缓存
 	c.nodesMu.Lock()
 	c.nodes = make(map[string][]*Node)
+	clear(c.pollCounters)
 	c.nodesMu.Unlock()
 	c.configsMu.Lock()
 	c.configs = make(map[string]*Config)
@@ -116,7 +123,7 @@ func (c *Client) GetService(name string, types Type, options ...string) (*Node, 
 	}
 	switch types {
 	case Poll: // 轮询
-		counter := atomic.AddUint64(&c.pollCounter, 1)
+		counter := c.pollCounters[name].Add(1)
 		index := counter % uint64(num)
 		return serviceNodes[index], nil
 	case Rand: // 随机
@@ -229,5 +236,8 @@ func (c *Client) GetToken() string {
 
 // GetServer 获取注册中心地址
 func (c *Client) GetServer() string {
-	return c.server
+	if addr := c.server.Load(); addr != nil {
+		return *addr
+	}
+	return ""
 }

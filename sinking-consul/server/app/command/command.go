@@ -6,20 +6,12 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"os"
 	"strings"
 
-	"server/app"
 	"server/app/util/daemon"
-	"server/bootstrap"
-	"server/global"
 )
 
-const (
-	pidFileName = "server.pid"
-	logFileName = "server.log"
-	serviceName = "sinking-consul"
-	usage       = `使用方法:
+const usage = `使用方法:
   server [command] [options]
 
 可用命令:
@@ -34,38 +26,11 @@ const (
 
   -h, --help 显示帮助
 
-登录信息保存在当前工作目录的 config/application.yml。`
-)
+登录信息保存在当前工作目录的 data/server/application.yml。`
 
 // Server 管理服务运行命令。
 type Server struct {
 	daemon *daemon.Daemon
-}
-
-// Run 是服务命令的统一入口。
-func Run(args []string) error {
-	server, err := NewServer()
-	if err != nil {
-		return err
-	}
-	return server.Execute(args)
-}
-
-// NewServer 创建服务命令。
-func NewServer() (*Server, error) {
-	server := &Server{}
-	manager, err := daemon.NewDaemon(pidFileName, logFileName, server.run)
-	if err != nil {
-		return nil, fmt.Errorf("创建守护进程管理器失败: %w", err)
-	}
-	manager.SetChildArgs(os.Args[0], "start")
-	manager.SetAutoStartOptions(daemon.AutoStartOptions{
-		Name:      serviceName,
-		Arguments: []string{"run"},
-	})
-	server.daemon = manager
-	global.App.SetDaemon(manager)
-	return server, nil
 }
 
 // Execute 执行服务命令。
@@ -92,6 +57,9 @@ func (s *Server) Execute(args []string) error {
 	if options.NArg() > 0 {
 		return fmt.Errorf("无法识别的命令参数: %s", strings.Join(options.Args(), " "))
 	}
+	if err := s.initDaemon(); err != nil {
+		return err
+	}
 	switch command {
 	case "run":
 		log.Println("以前台模式运行服务...")
@@ -110,42 +78,6 @@ func (s *Server) Execute(args []string) error {
 		return s.stop()
 	case "restart":
 		return s.restart()
-	}
-	return nil
-}
-
-func (s *Server) run(stop <-chan struct{}) {
-	bootstrap.Load()
-	app.Run(stop)
-}
-
-func (s *Server) start() error {
-	log.Println("正在启动服务...")
-	if err := s.daemon.Start(); err != nil {
-		return fmt.Errorf("启动失败: %w", err)
-	}
-	if !s.daemon.IsChildProcess() {
-		log.Println("服务已启动")
-	}
-	return nil
-}
-
-func (s *Server) stop() error {
-	log.Println("正在停止服务...")
-	if err := s.daemon.Stop(); err != nil {
-		return fmt.Errorf("停止失败: %w", err)
-	}
-	log.Println("服务已停止")
-	return nil
-}
-
-func (s *Server) restart() error {
-	log.Println("正在重启服务...")
-	if err := s.daemon.Reload(); err != nil {
-		return fmt.Errorf("重启失败: %w", err)
-	}
-	if !s.daemon.IsChildProcess() {
-		log.Println("服务已重启")
 	}
 	return nil
 }

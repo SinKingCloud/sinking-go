@@ -74,20 +74,15 @@ export default (): React.ReactNode => {
         setAceContent('');
         setFormInfoLoading(true);
         setFormOpen(true);
-        await getConfigInfo({
-            body: {group: record?.group, name: record?.name},
-            onSuccess: (r: any) => {
-                if (requestRef.current === requestId) setAceContent(r?.data?.content || '');
-            },
-            onFail: (r: any) => {
-                if (requestRef.current !== requestId) return;
-                setFormOpen(false);
-                message.error(r?.message || '读取配置失败');
-            },
-            onFinally: () => {
-                if (requestRef.current === requestId) setFormInfoLoading(false);
-            }
-        });
+        const response = await getConfigInfo({body: {group: record?.group, name: record?.name}});
+        if (requestRef.current !== requestId) return;
+        setFormInfoLoading(false);
+        if (response?.code !== 200 || typeof response?.data?.content !== 'string') {
+            setFormOpen(false);
+            message.error(response?.code === 200 ? '配置内容格式错误' : response?.message || '读取配置失败');
+            return;
+        }
+        setAceContent(response.data.content);
     };
 
     const onDelete = (records: any[]) => {
@@ -119,13 +114,9 @@ export default (): React.ReactNode => {
         setFormBtnLoading(true);
         const body: any = isEditMode ? {keys: editKeys, ...values} : {...values};
         if (values?.status !== undefined && values?.status !== null) {
-            body.status = String(values.status);
+            body.status = isEditMode ? String(values.status) : Number(values.status);
         }
-        if (aceContent.trim() !== "") {
-            body.content = aceContent;
-        } else {
-            delete body.content;
-        }
+        body.content = aceContent;
         const apiCall = isEditMode ? updateConfig : createConfig;
         const successMsg = isEditMode ? '编辑成功' : '创建成功';
         await apiCall({

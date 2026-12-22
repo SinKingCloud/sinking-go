@@ -1,11 +1,12 @@
 package bootstrap
 
 import (
+	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"server/app/constant"
-	"server/app/util/file"
 	"server/global"
 
 	"github.com/spf13/viper"
@@ -15,22 +16,13 @@ func LoadConf() {
 	if global.App.Config != nil {
 		return
 	}
-	path := constant.ConfPath
-	if !strings.HasSuffix(path, "/") {
-		path += "/"
-	}
-	configType := "yml"
-	fileName := constant.ConfFile
-	disk := file.NewDisk(path)
-	if err := disk.AutoCreate(fileName + "." + configType); err != nil {
-		panic(fmt.Errorf("创建配置文件失败: %w", err))
-	}
 	config := viper.New()
-	config.AddConfigPath(path)
-	config.SetConfigName(fileName)
-	config.SetConfigType(configType)
-	config.WatchConfig()
-	if err := config.ReadInConfig(); err != nil {
+	config.SetDefault(constant.ServerMode, "release")
+	config.SetDefault(constant.ServerHost, "0.0.0.0")
+	config.SetDefault(constant.ServerPort, 5678)
+	config.SetConfigFile(constant.ConfFile)
+	config.SetConfigType("yaml")
+	if err := config.ReadInConfig(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		panic(fmt.Errorf("读取配置文件失败: %w", err))
 	}
 	config.AutomaticEnv()

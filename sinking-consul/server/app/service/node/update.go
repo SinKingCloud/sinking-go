@@ -2,6 +2,7 @@ package node
 
 import (
 	"errors"
+	"time"
 
 	"server/app/enum/node_online_status"
 	"server/app/enum/node_status"
@@ -41,19 +42,74 @@ func (s *service) UpdateByAddresses(addresses []string, data *repositoryNode.Upd
 			return errors.New("节点在线状态不合法")
 		}
 	}
-	err = s.repository.UpdateByAddresses(addresses, data)
-	list, err := s.repository.SelectInAddress(addresses)
-	if err == nil {
-		result := make([]*Node, 0, len(list))
-		for _, item := range list {
-			if item != nil {
-				result = append(result, &Node{
-					Node:    item,
-					IsLocal: false,
-				})
-			}
-		}
-		s.Sets(result)
+	if data.Address != nil {
+		return errors.New("节点地址不允许修改")
 	}
-	return err
+	if data.Group == nil && data.Name == nil && data.Status == nil && data.OnlineStatus == nil && data.LastHeart == nil {
+		return nil
+	}
+	s.operationMu.Lock()
+	defer s.operationMu.Unlock()
+	updates := *data
+	if updates.Version == nil {
+		version := s.NextVersion(addresses)
+		updates.Version = &version
+	}
+	version := *updates.Version
+	changed := make([]string, 0, len(addresses))
+	s.nodeLock.RLock()
+	for _, address := range addresses {
+		item := s.byAddress[address]
+		if item != nil && (version > item.Version || version == item.Version && data.Status != nil && *data.Status > item.Status) {
+			changed = append(changed, address)
+		}
+	}
+	s.nodeLock.RUnlock()
+	if len(changed) == 0 {
+		return nil
+	}
+	if err = s.repository.UpdateByAddresses(changed, &updates); err != nil {
+		return err
+	}
+	// 仅更新指定字段，保留尚未写入数据库的心跳。
+	s.nodeLock.Lock()
+	defer s.nodeLock.Unlock()
+	for _, address := range changed {
+		item := s.byAddress[address].clone()
+		if item == nil || item.Version > version {
+			continue
+		}
+		if data.Group != nil {
+			item.Group = *data.Group
+		}
+		if data.Name != nil {
+			item.Name = *data.Name
+		}
+		if data.Status != nil {
+			item.Status = *data.Status
+		}
+		if data.OnlineStatus != nil {
+			item.OnlineStatus = *data.OnlineStatus
+		}
+		if data.LastHeart != nil {
+			item.LastHeart = max(item.LastHeart, *data.LastHeart)
+			item.seenAt = item.LastHeart
+		}
+		item.setVersion(version)
+		s.putLocked(item, false)
+	}
+	return nil
+}
+
+// NextVersion 同一批操作共用一个版本，同一微秒内再次编辑仍能区分先后。
+func (s *service) NextVersion(addresses []string) int64 {
+	s.nodeLock.RLock()
+	defer s.nodeLock.RUnlock()
+	version := time.Now().UnixMicro()
+	for _, address := range addresses {
+		if item := s.byAddress[address]; item != nil {
+			version = max(version, item.Version+1)
+		}
+	}
+	return version
 }

@@ -1,6 +1,8 @@
 package setting
 
 import (
+	"sync"
+
 	"github.com/spf13/viper"
 )
 
@@ -17,6 +19,7 @@ type Service interface {
 // service 服务
 type service struct {
 	conf *viper.Viper
+	mu   sync.RWMutex
 }
 
 // NewService 实例化service

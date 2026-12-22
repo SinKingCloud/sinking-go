@@ -7,31 +7,27 @@ import (
 	goCache "github.com/patrickmn/go-cache"
 )
 
+// NewCache 实例化内存缓存
 func NewCache(defaultExpiration, cleanupInterval time.Duration) *Cache {
 	c := &Cache{
-		memory: goCache.New(
-			defaultExpiration,
-			cleanupInterval,
-		),
-		locks:    make(map[string]*lockInfo),
-		mu:       sync.Mutex{},
+		memory:   goCache.New(defaultExpiration, 0),
+		locks:    make(map[string]time.Time),
 		stopChan: make(chan struct{}),
 	}
-	go c.cleanupRoutine(cleanupInterval)
+	if cleanupInterval > 0 {
+		c.waitGroup.Add(1)
+		go c.cleanupRoutine(cleanupInterval)
+	}
 	return c
 }
 
-type lockInfo struct {
-	mutex      sync.Mutex
-	expiration time.Time
-	locked     bool // 标记锁是否被持有
-}
-
 type Cache struct {
-	memory   *goCache.Cache
-	locks    map[string]*lockInfo
-	mu       sync.Mutex
-	stopChan chan struct{}
+	memory    *goCache.Cache
+	locks     map[string]time.Time
+	mu        sync.Mutex
+	stopChan  chan struct{}
+	closeOnce sync.Once
+	waitGroup sync.WaitGroup
 }
 
 func (c *Cache) Get(key string) interface{} {
@@ -67,55 +63,34 @@ func (c *Cache) Lock(key string, expiration time.Duration) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	now := time.Now()
-	info, exists := c.locks[key]
-	if exists && info.expiration.After(now) && info.locked {
+	if c.locks[key].After(now) {
 		return false
 	}
-	if !exists {
-		info = &lockInfo{}
-		c.locks[key] = info
-	}
-	info.expiration = now.Add(expiration)
-	locked := info.mutex.TryLock()
-	if !locked {
-		delete(c.locks, key)
-		return false
-	}
-	info.locked = true
+	c.locks[key] = now.Add(expiration)
 	return true
 }
 
 func (c *Cache) UnLock(key string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	info, exists := c.locks[key]
-	if !exists {
-		return
-	}
-	info.mutex.Unlock()
-	info.locked = false
-	if info.expiration.Before(time.Now()) {
-		delete(c.locks, key)
-	}
+	delete(c.locks, key)
 }
 
 // IsLock 检查指定键的锁是否处于上锁状态
 func (c *Cache) IsLock(key string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	info, exists := c.locks[key]
-	if !exists {
-		return false
-	}
-	return info.locked && info.expiration.After(time.Now())
+	return c.locks[key].After(time.Now())
 }
 
 func (c *Cache) cleanupRoutine(interval time.Duration) {
+	defer c.waitGroup.Done()
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
 		select {
 		case <-ticker.C:
+			c.memory.DeleteExpired()
 			c.CleanExpiredLock()
 		case <-c.stopChan:
 			return
@@ -127,12 +102,8 @@ func (c *Cache) CleanExpiredLock() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	now := time.Now()
-	for key, info := range c.locks {
-		if info.expiration.Before(now) {
-			if info.locked {
-				info.mutex.Unlock()
-				info.locked = false
-			}
+	for key, expiration := range c.locks {
+		if !expiration.After(now) {
 			delete(c.locks, key)
 		}
 	}
@@ -140,14 +111,9 @@ func (c *Cache) CleanExpiredLock() {
 
 // Close 停止清理goroutine并释放资源
 func (c *Cache) Close() {
-	close(c.stopChan)
+	c.closeOnce.Do(func() { close(c.stopChan) })
+	c.waitGroup.Wait()
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for key, info := range c.locks {
-		if info.locked {
-			info.mutex.Unlock()
-			info.locked = false
-		}
-		delete(c.locks, key)
-	}
+	clear(c.locks)
 }

@@ -43,12 +43,21 @@ func (c *Client) doSyncNodes() {
 	if err == nil && localLastOperateTime != lastOperateTime {
 		newNodes := make(map[string][]*Node)
 		for _, node := range nodes {
-			if newNodes[node.Name] == nil {
-				newNodes[node.Name] = make([]*Node, 0)
+			if node != nil {
+				newNodes[node.Name] = append(newNodes[node.Name], node)
 			}
-			newNodes[node.Name] = append(newNodes[node.Name], node)
 		}
 		c.nodesMu.Lock()
+		for name := range c.pollCounters {
+			if len(newNodes[name]) == 0 {
+				delete(c.pollCounters, name)
+			}
+		}
+		for name := range newNodes {
+			if c.pollCounters[name] == nil {
+				c.pollCounters[name] = &atomic.Uint64{}
+			}
+		}
 		c.nodes = newNodes
 		c.nodesMu.Unlock()
 		atomic.StoreInt64(&c.nodeLastOperateTime, lastOperateTime)
@@ -70,93 +79,40 @@ func (c *Client) syncConfigTask() {
 	}
 }
 
-// doSyncConfigs 执行配置同步（支持增删改）
+// doSyncConfigs 仅解析新增或变更的配置，保留调用方持有的解析器实例。
 func (c *Client) doSyncConfigs() {
-	localLastOperateTime := atomic.LoadInt64(&c.configLastOperateTime)
-	lastOperateTime, configs, err := c.getConfigList(localLastOperateTime)
-	if err == nil && localLastOperateTime != lastOperateTime {
-		if configs == nil {
-			configs = []*Config{}
+	last := atomic.LoadInt64(&c.configLastOperateTime)
+	version, list, err := c.getConfigList(last)
+	if err != nil || version == last {
+		return
+	}
+	configs := make(map[string]*Config, len(list))
+	parsers := make(map[string]*ConfigParser, len(list))
+	for _, item := range list {
+		if item == nil {
+			continue
 		}
-		// 第一步：构建服务端配置名称集合，用于增量删除
-		serverConfigNames := make(map[string]bool, len(configs))
-		for _, config := range configs {
-			serverConfigNames[config.Name] = true
-		}
-		// 第二步：找出需要删除的配置（本地有但服务端没有）
-		c.configsMu.Lock()
-		var deleteNames []string
-		for name := range c.configs {
-			if !serverConfigNames[name] {
-				deleteNames = append(deleteNames, name)
-			}
-		}
-		// 执行删除
-		for _, name := range deleteNames {
-			delete(c.configs, name)
-			delete(c.parsers, name)
-		}
-		c.configsMu.Unlock()
-		// 第三步：处理新增和更新
-		type updateAction struct {
-			config         *Config
-			existingParser *ConfigParser
-			newParser      *ConfigParser
-			actionType     string
-		}
-		var actions []updateAction
 		c.configsMu.RLock()
-		for _, config := range configs {
-			if existingParser, exists := c.parsers[config.Name]; exists {
-				actions = append(actions, updateAction{
-					config:         config,
-					existingParser: existingParser,
-					actionType:     "update",
-				})
-			} else {
-				actions = append(actions, updateAction{
-					config:     config,
-					actionType: "create",
-				})
-			}
-		}
+		old, parser := c.configs[item.Name], c.parsers[item.Name]
 		c.configsMu.RUnlock()
-		for i := range actions {
-			action := &actions[i]
-			switch action.actionType {
-			case "update":
-				if err = action.existingParser.UpdateConfig(action.config.Content, action.config.Type); err != nil {
-					if newParser, parseErr := NewConfigParser(action.config.Content, action.config.Type); parseErr == nil {
-						action.newParser = newParser
-						action.actionType = "replace"
-					} else {
-						action.actionType = "skip"
-					}
-				}
-			case "create":
-				if newParser, parseErr := NewConfigParser(action.config.Content, action.config.Type); parseErr == nil {
-					action.newParser = newParser
-				} else {
-					action.actionType = "skip"
-				}
-			}
-		}
-		c.configsMu.Lock()
-		for _, action := range actions {
-			switch action.actionType {
-			case "update":
-				c.configs[action.config.Name] = action.config
-			case "replace":
-				c.configs[action.config.Name] = action.config
-				c.parsers[action.config.Name] = action.newParser
-			case "create":
-				c.configs[action.config.Name] = action.config
-				c.parsers[action.config.Name] = action.newParser
-			case "skip":
+		if parser == nil {
+			parser, err = NewConfigParser(item.Content, item.Type)
+			if err != nil {
 				continue
 			}
+		} else if old == nil || old.Type != item.Type || old.Content != item.Content {
+			if err = parser.UpdateConfig(item.Content, item.Type); err != nil {
+				// 无效的远端配置不覆盖最后一次成功解析的值。
+				item = old
+				if item == nil {
+					continue
+				}
+			}
 		}
-		c.configsMu.Unlock()
-		atomic.StoreInt64(&c.configLastOperateTime, lastOperateTime)
+		configs[item.Name], parsers[item.Name] = item, parser
 	}
+	c.configsMu.Lock()
+	c.configs, c.parsers = configs, parsers
+	c.configsMu.Unlock()
+	atomic.StoreInt64(&c.configLastOperateTime, version)
 }

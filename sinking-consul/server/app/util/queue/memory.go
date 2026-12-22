@@ -11,11 +11,16 @@ type MemoryQueue struct {
 	broadcastChans map[string][]chan string // 广播消息通道 (key: topic, value: channel 列表)
 	closed         bool
 	mu             sync.RWMutex
+	listeners      sync.WaitGroup
 }
 
 // ListenReceiveUnicast 监听接收单播消息
 func (r *MemoryQueue) ListenReceiveUnicast(topic string, receiveDo func(mqMsg MqMsg) bool) error {
 	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return errors.New("queue is closed")
+	}
 	if r.unicastChans == nil {
 		r.unicastChans = make(map[string][]chan string)
 	}
@@ -23,23 +28,26 @@ func (r *MemoryQueue) ListenReceiveUnicast(topic string, receiveDo func(mqMsg Mq
 	// 为这个监听器创建独立的 channel
 	ch := make(chan string, 10000)
 	r.unicastChans[topic] = append(r.unicastChans[topic], ch)
-	r.mu.Unlock()
 
-	go func(taskChan chan string, topic string) {
-		for value := range taskChan {
+	r.listeners.Go(func() {
+		for value := range ch {
 			receiveDo(MqMsg{
 				RunType: ReceiveUnicast,
 				Topic:   topic,
 				Body:    value,
 			})
 		}
-	}(ch, topic)
+	})
 	return nil
 }
 
 // ListenReceiveBroadcast 监听接收广播消息
 func (r *MemoryQueue) ListenReceiveBroadcast(topic string, receiveDo func(mqMsg MqMsg) bool) error {
 	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return errors.New("queue is closed")
+	}
 	if r.broadcastChans == nil {
 		r.broadcastChans = make(map[string][]chan string)
 	}
@@ -47,25 +55,24 @@ func (r *MemoryQueue) ListenReceiveBroadcast(topic string, receiveDo func(mqMsg 
 	// 为这个监听器创建独立的 channel
 	ch := make(chan string, 10000)
 	r.broadcastChans[topic] = append(r.broadcastChans[topic], ch)
-	r.mu.Unlock()
 
-	go func(taskChan chan string, topic string) {
-		for value := range taskChan {
+	r.listeners.Go(func() {
+		for value := range ch {
 			receiveDo(MqMsg{
 				RunType: ReceiveBroadcast,
 				Topic:   topic,
 				Body:    value,
 			})
 		}
-	}(ch, topic)
+	})
 	return nil
 }
 
 // SendUnicast 发送单播消息（负载均衡，随机发送给一个订阅者）
 func (r *MemoryQueue) SendUnicast(topic string, body string) (mqMsg MqMsg, err error) {
 	r.mu.RLock()
+	defer r.mu.RUnlock()
 	channels := r.unicastChans[topic]
-	r.mu.RUnlock()
 
 	if len(channels) == 0 {
 		return mqMsg, errors.New("unicast topic not subscribed")
@@ -92,8 +99,8 @@ func (r *MemoryQueue) SendUnicast(topic string, body string) (mqMsg MqMsg, err e
 // SendBroadcast 发送广播消息（所有订阅者都能收到）
 func (r *MemoryQueue) SendBroadcast(topic string, body string) (mqMsg MqMsg, err error) {
 	r.mu.RLock()
+	defer r.mu.RUnlock()
 	channels := r.broadcastChans[topic]
-	r.mu.RUnlock()
 
 	if len(channels) == 0 {
 		return mqMsg, errors.New("broadcast topic not subscribed")
@@ -121,8 +128,6 @@ func (r *MemoryQueue) SendBroadcast(topic string, body string) (mqMsg MqMsg, err
 // Close 关闭内存队列
 func (r *MemoryQueue) Close() {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-
 	if !r.closed {
 		r.closed = true
 		// 关闭所有单播通道
@@ -138,6 +143,8 @@ func (r *MemoryQueue) Close() {
 			}
 		}
 	}
+	r.mu.Unlock()
+	r.listeners.Wait()
 }
 
 // RegisterMemoryQueueClient 注册queue实例

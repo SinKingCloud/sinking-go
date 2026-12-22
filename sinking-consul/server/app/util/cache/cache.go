@@ -11,4 +11,5 @@ type Interface interface {
 	Lock(key string, expiration time.Duration) bool
 	UnLock(key string)
 	IsLock(key string) bool
+	Close()
 }

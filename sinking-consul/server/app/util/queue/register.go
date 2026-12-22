@@ -3,6 +3,7 @@ package queue
 import (
 	"encoding/json"
 	"errors"
+	"sync"
 )
 
 // UnicastClient 单播消息队列客户端（泛型版）
@@ -11,6 +12,8 @@ type UnicastClient[T any] struct {
 	name         string
 	consumerFunc func(param T) error
 	taskChan     chan MqMsg
+	workers      sync.WaitGroup
+	stopOnce     sync.Once
 }
 
 // Try 错误捕获实现
@@ -33,12 +36,16 @@ func (l *UnicastClient[T]) SendUnicastTask(param T) {
 
 // Stop 停止客户端
 func (l *UnicastClient[T]) Stop() error {
-	if l.taskChan != nil {
-		close(l.taskChan)
-	}
-	if l.topic != nil {
-		l.topic.Close()
-	}
+	l.stopOnce.Do(func() {
+		// 先等监听器完成转发，再关闭消费通道。
+		if l.topic != nil {
+			l.topic.Close()
+		}
+		if l.taskChan != nil {
+			close(l.taskChan)
+		}
+		l.workers.Wait()
+	})
 	return nil
 }
 
@@ -63,7 +70,7 @@ func RegisterUnicast[T any](queue Queue, topicName string, producerThreadNum int
 
 	// 预创建 worker pool，消费时自动反序列化
 	for i := 0; i < consumerThreadNum; i++ {
-		go func() {
+		ins.workers.Go(func() {
 			for mqMsg := range ins.taskChan {
 				ins.Try(func() {
 					var param T
@@ -72,7 +79,7 @@ func RegisterUnicast[T any](queue Queue, topicName string, producerThreadNum int
 					}
 				}, func(e interface{}) {})
 			}
-		}()
+		})
 	}
 
 	// 监听单播消息
@@ -81,6 +88,8 @@ func RegisterUnicast[T any](queue Queue, topicName string, producerThreadNum int
 		return true
 	})
 	if err != nil {
+		close(ins.taskChan)
+		ins.workers.Wait()
 		return nil, errors.New("启动" + topicName + "单播消费实例失败: " + err.Error())
 	}
 
@@ -93,6 +102,8 @@ type BroadcastClient[T any] struct {
 	name         string
 	consumerFunc func(param T) error
 	taskChan     chan MqMsg
+	workers      sync.WaitGroup
+	stopOnce     sync.Once
 }
 
 // Try 错误捕获实现
@@ -115,12 +126,15 @@ func (l *BroadcastClient[T]) SendBroadcastTask(param T) {
 
 // Stop 停止客户端
 func (l *BroadcastClient[T]) Stop() error {
-	if l.taskChan != nil {
-		close(l.taskChan)
-	}
-	if l.topic != nil {
-		l.topic.Close()
-	}
+	l.stopOnce.Do(func() {
+		if l.topic != nil {
+			l.topic.Close()
+		}
+		if l.taskChan != nil {
+			close(l.taskChan)
+		}
+		l.workers.Wait()
+	})
 	return nil
 }
 
@@ -145,7 +159,7 @@ func RegisterBroadcast[T any](queue Queue, topicName string, producerThreadNum i
 
 	// 预创建 worker pool，消费时自动反序列化
 	for i := 0; i < consumerThreadNum; i++ {
-		go func() {
+		ins.workers.Go(func() {
 			for mqMsg := range ins.taskChan {
 				ins.Try(func() {
 					var param T
@@ -154,7 +168,7 @@ func RegisterBroadcast[T any](queue Queue, topicName string, producerThreadNum i
 					}
 				}, func(e interface{}) {})
 			}
-		}()
+		})
 	}
 
 	// 监听广播消息
@@ -163,6 +177,8 @@ func RegisterBroadcast[T any](queue Queue, topicName string, producerThreadNum i
 		return true
 	})
 	if err != nil {
+		close(ins.taskChan)
+		ins.workers.Wait()
 		return nil, errors.New("启动" + topicName + "广播消费实例失败: " + err.Error())
 	}
 

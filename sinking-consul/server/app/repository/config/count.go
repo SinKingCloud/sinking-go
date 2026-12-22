@@ -1,6 +1,7 @@
 package config
 
 import (
+	"server/app/enum/config_status"
 	"server/app/model"
 )
 
@@ -12,6 +13,6 @@ func (r *Repository) CountByStatus(status int) (total int64, err error) {
 
 // CountAll 统计status数量
 func (r *Repository) CountAll() (total int64, err error) {
-	err = r.Database.Db.Model(&model.Config{}).Count(&total).Error
+	err = r.Database.Db.Model(&model.Config{}).Where("status <> ?", config_status.Deleted).Count(&total).Error
 	return
 }

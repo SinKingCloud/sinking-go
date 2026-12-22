@@ -1,9 +1,10 @@
 package node
 
 import (
+	"time"
+
 	"server/app/model"
 	"server/app/util/str"
-	"time"
 
 	"gorm.io/gorm"
 )
@@ -35,7 +36,7 @@ func (r *Repository) UpdateAll(node *UpdateNode) error {
 	if len(updates) == 0 {
 		return nil
 	}
-	updates["update_time"] = str.DateTime(time.Now())
+	// 启动时重置在线状态，不改变节点的业务更新时间。
 	return r.Database.Db.Model(&model.Node{}).Where("1 = 1").Updates(updates).Error
 }
 
@@ -66,7 +67,11 @@ func (r *Repository) UpdateByAddresses(addresses []string, node *UpdateNode) err
 	if len(updates) == 0 {
 		return nil
 	}
-	updates["update_time"] = str.DateTime(time.Now())
+	updateTime := time.Now()
+	if node.Version != nil {
+		updateTime = time.UnixMicro(*node.Version)
+	}
+	updates["update_time"] = model.NodeTime{DateTime: str.DateTime(updateTime)}
 	return r.Database.Transaction(func(tx *gorm.DB) error {
 		return r.Database.BatchExecute(addresses, 1000, func(batch interface{}) error {
 			return tx.Model(&model.Node{}).Where("`address` in ? ", batch.([]string)).Updates(updates).Error

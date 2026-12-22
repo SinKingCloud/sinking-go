@@ -3,7 +3,7 @@
 ## 部署说明
 
 ### 环境要求
-- Go 1.24+
+- Go 1.26+
 - 内存 512MB+
 - 开放端口 5678（或配置的其他端口）
 
@@ -25,7 +25,7 @@ go build -o server main.go
 
 ### 配置文件
 
-编辑 `config/application.yml`：
+编辑 `data/server/application.yml`：
 
 ```yaml
 # 服务配置

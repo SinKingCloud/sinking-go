@@ -1,10 +1,12 @@
 package cluster
 
 import (
+	"time"
+
 	"server/app/model"
+	"server/app/util/str"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 // Create 插入数据
@@ -15,12 +17,20 @@ func (r *Repository) Create(data *model.Cluster) error {
 // Save 保存数据
 func (r *Repository) Save(clusters []*model.Cluster) error {
 	return r.Database.Transaction(func(tx *gorm.DB) error {
-		return r.Database.BatchExecute(clusters, 1000, func(batch interface{}) error {
-			batchClusters := batch.([]*model.Cluster)
-			return tx.Clauses(clause.OnConflict{
-				Columns:   []clause.Column{{Name: "address"}},
-				DoUpdates: clause.AssignmentColumns([]string{"status", "last_heart"}),
-			}).CreateInBatches(batchClusters, len(batchClusters)).Error
-		})
+		now := str.DateTime(time.Now())
+		for _, data := range clusters {
+			result := tx.Model(&model.Cluster{}).Where("address = ?", data.Address).Updates(map[string]interface{}{
+				"status": data.Status, "last_heart": data.LastHeart, "update_time": now,
+			})
+			if result.Error != nil {
+				return result.Error
+			}
+			if result.RowsAffected == 0 {
+				if err := tx.Create(data).Error; err != nil {
+					return err
+				}
+			}
+		}
+		return nil
 	})
 }

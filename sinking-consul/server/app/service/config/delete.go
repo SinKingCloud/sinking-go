@@ -1,16 +1,14 @@
 package config
 
-import "server/app/model"
+import (
+	"server/app/enum/config_status"
+	"server/app/model"
+)
 
-// DeleteByGroupAndName 通过集群和名称删除
-func (s *service) DeleteByGroupAndName(keys []*model.Config) (err error) {
-	err = s.repository.DeleteByGroupAndName(keys)
-	if err == nil {
-		for _, key := range keys {
-			if key.Group != "" && key.Name != "" {
-				s.Delete(key.Group, key.Name)
-			}
-		}
-	}
-	return
+// DeleteByGroupAndName 清空内容并保留删除版本，避免旧节点重新同步已删除的配置。
+func (s *service) DeleteByGroupAndName(keys []*model.Config) error {
+	return s.change(keys, func(item *model.Config) {
+		item.Status = config_status.Deleted
+		item.Content, item.Hash = "", ""
+	})
 }

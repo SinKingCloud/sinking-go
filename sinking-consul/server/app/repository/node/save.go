@@ -4,18 +4,27 @@ import (
 	"server/app/model"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
-// Save 保存数据
+// Save 按地址更新变更节点，尚未落库的节点统一批量创建。
 func (r *Repository) Save(nodes []*model.Node) error {
 	return r.Database.Transaction(func(tx *gorm.DB) error {
-		return r.Database.BatchExecute(nodes, 1000, func(batch interface{}) error {
-			batchNodes := batch.([]*model.Node)
-			return tx.Clauses(clause.OnConflict{
-				Columns:   []clause.Column{{Name: "group"}, {Name: "name"}, {Name: "address"}},
-				DoUpdates: clause.AssignmentColumns([]string{"name", "online_status", "status", "last_heart"}),
-			}).CreateInBatches(batchNodes, len(batchNodes)).Error
-		})
+		var created []*model.Node
+		for _, node := range nodes {
+			result := tx.Model(&model.Node{}).
+				Where("address = ?", node.Address).
+				Select("group", "name", "online_status", "status", "last_heart", "create_time", "update_time").
+				Updates(node)
+			if result.Error != nil {
+				return result.Error
+			}
+			if result.RowsAffected == 0 {
+				created = append(created, node)
+			}
+		}
+		if len(created) == 0 {
+			return nil
+		}
+		return tx.CreateInBatches(created, 1000).Error
 	})
 }

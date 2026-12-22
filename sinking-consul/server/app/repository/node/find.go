@@ -2,17 +2,20 @@ package node
 
 import (
 	"errors"
+
+	"server/app/enum/node_status"
 	"server/app/model"
 
 	"gorm.io/gorm"
 )
 
-// FindByGroupAndAddress 通过分组和地址查询节点信息
-func (r *Repository) FindByGroupAndAddress(group string, address string) (*model.Node, error) {
+// FindByAddress 通过地址查询节点信息
+func (r *Repository) FindByAddress(address string) (*model.Node, error) {
 	var data *model.Node
 	err := r.Database.Db.
 		Model(&model.Node{}).
-		Where("`group` = ? AND `address` = ?", group, address).
+		Where("`address` = ?", address).
+		Where("status <> ?", node_status.Deleted).
 		First(&data).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err

@@ -7,13 +7,13 @@ import (
 	"server/app/util/repository"
 )
 
-// Interface 配置仓储接口
+// Interface 集群仓储接口
 type Interface interface {
 	Create(data *model.Cluster) (err error)                                                   //插入数据
 	Save(clusters []*model.Cluster) error                                                     //保存数据
 	CountByStatus(status int) (total int64, err error)                                        //根据状态统计
 	CountAll() (total int64, err error)                                                       //统计所有
-	DeleteAll() (err error)                                                                   //删除所有数据
+	DeleteByAddress(address string) (err error)                                               //按地址删除
 	FindByAddress(address string) (data *model.Cluster, err error)                            //通过集群地址查询
 	SelectAll() (list []*model.Cluster, err error)                                            //查询所有
 	Select(where *SelectCluster, queryPage *page.Query) (*page.Result[*model.Cluster], error) //查询数据

@@ -1,25 +1,23 @@
 package config
 
 import (
+	"sync"
+
 	"server/app/model"
 	"server/app/repository/config"
 	"server/app/util/cache"
 	"server/app/util/page"
-	"sync"
 )
 
 // Service 配置服务接口
 type Service interface {
-	SelectAll() ([]*config.Config, error)
 	Select(where *config.SelectConfig, queryPage *page.Query) (*page.Result[*config.Config], error)
 	CountByStatus(status int) (int64, error)
 	CountAll() (int64, error)
-	Save() error
-	Each(group string, fun func(value *model.Config))
-	Sets(list []*model.Config)
-	SetOperateTime(group string)
+	Sets(list []*model.Config) error
 	GetOperateTime(group string) int64
-	CheckIsChange(list []*model.Config) bool
+	ChangedKeys(list []*model.Config) []*model.Config
+	SyncConfigs(keys []*model.Config, showContent bool) []*model.Config
 	GetAllConfigs(group string, showContent bool, filterStatus bool) []*model.Config
 	FindByGroupAndName(group string, name string) (*model.Config, error)
 	DeleteByGroupAndName(keys []*model.Config) error
@@ -32,11 +30,10 @@ type service struct {
 	repository config.Interface
 	cache      cache.Interface
 
-	once                      sync.Once
-	configPool                map[string]map[string]*model.Config
-	configLock                sync.RWMutex
-	configLastOperateTime     map[string]int64
-	configLastOperateTimeLock sync.RWMutex
+	operationMu           sync.Mutex
+	configPool            map[string]map[string]*model.Config
+	configLock            sync.RWMutex
+	configLastOperateTime map[string]int64
 }
 
 // NewService 创建配置服务

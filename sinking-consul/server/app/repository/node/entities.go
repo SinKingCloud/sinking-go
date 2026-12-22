@@ -20,4 +20,5 @@ type UpdateNode struct {
 	OnlineStatus *int
 	Status       *int
 	LastHeart    *int64
+	Version      *int64
 }

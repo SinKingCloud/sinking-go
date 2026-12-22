@@ -1,11 +1,13 @@
 package route
 
 import (
-	"fmt"
+	"context"
+	"errors"
 	"net"
+	"net/http"
 	"strconv"
+	"time"
 
-	"server/app/util/http"
 	"server/global"
 
 	"github.com/SinKingCloud/sinking-go/sinking-web"
@@ -17,44 +19,66 @@ func loadErrorHandle(s *sinking_web.Engine) {
 	s.SetErrorHandle(&sinking_web.ErrorHandel{
 		//资源不存在错误
 		NotFound: func(c *sinking_web.Context) {
-			c.JSON(404, sinking_web.H{"code": 404, "message": "请求资源不存在"})
+			c.JSON(404, sinking_web.H{
+				"code":    404,
+				"message": "请求资源不存在",
+			})
 		},
 		//系统错误
 		Fail: func(c *sinking_web.Context, code int, message string) {
-			c.JSON(500, sinking_web.H{"code": code, "message": message})
+			c.JSON(500, sinking_web.H{
+				"code":    code,
+				"message": message,
+			})
 		},
 	})
 }
 
 // Init 初始化server
 func Init(stop <-chan struct{}) {
+	//实例化一个http server
+	r := sinking_web.Default()
+	//设置是否以debug模式运行
+	r.SetDebugMode(global.App.IsDebug())
+	//加载错误handle
+	loadErrorHandle(r)
+	//加载app
+	loadApp(r)
+	//启动http server
 	host, port := global.App.ServerAddr()
-	addr := net.JoinHostPort(host, strconv.Itoa(port))
-	r := http.NewServer(addr, global.App.IsDebug())
-	r.ErrorHandle(&sinking_web.ErrorHandel{
-		NotFound: func(c *sinking_web.Context) {
-			c.JSON(404, sinking_web.H{"code": 404, "message": "请求资源不存在"})
-		},
-		Fail: func(c *sinking_web.Context, code int, message string) {
-			c.JSON(500, sinking_web.H{"code": code, "message": message})
-		},
-	})
-	r.Handle(func(engine *sinking_web.Engine) {
-		loadErrorHandle(engine)
-		loadApp(engine)
-	})
-	if err := r.Start(); err != nil {
-		panic(fmt.Errorf("启动HTTP服务失败: %w", err))
+	address := net.JoinHostPort(host, strconv.Itoa(port))
+	sinking_web.Author(r, address)
+	httpServer := &http.Server{
+		Addr:              address,
+		Handler:           r,
+		ReadTimeout:       time.Minute,
+		ReadHeaderTimeout: time.Minute,
+		WriteTimeout:      time.Minute,
+		IdleTimeout:       time.Minute,
 	}
+	done := make(chan error, 1)
+	go func() {
+		err := httpServer.ListenAndServe()
+		if errors.Is(err, http.ErrServerClosed) {
+			err = nil
+		}
+		done <- err
+	}()
 	select {
-	case err := <-r.Done():
+	case err := <-done:
 		if err != nil {
-			panic(fmt.Errorf("HTTP服务运行失败: %w", err))
+			panic(err)
 		}
 		return
 	case <-stop:
 	}
-	if err := r.Stop(); err != nil {
-		panic(fmt.Errorf("停止HTTP服务失败: %w", err))
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	err := httpServer.Shutdown(ctx)
+	cancel()
+	if err != nil {
+		_ = httpServer.Close()
+	}
+	if err = <-done; err != nil {
+		panic(err)
 	}
 }

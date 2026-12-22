@@ -1,8 +1,9 @@
 package node_status
 
 const (
-	Normal = iota //正常
-	Stop          //暂停
+	Normal  = iota //正常
+	Stop           //暂停
+	Deleted        //仅用于集群同步，不对外开放
 )
 
 // Map 状态数据

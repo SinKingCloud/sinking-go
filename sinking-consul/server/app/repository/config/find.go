@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"server/app/enum/config_status"
 	"server/app/model"
 
 	"gorm.io/gorm"
@@ -13,6 +14,7 @@ func (r *Repository) FindByGroupAndName(group string, name string) (*model.Confi
 	err := r.Database.Db.
 		Model(&model.Config{}).
 		Where("`group` = ? AND `name` = ?", group, name).
+		Where("status <> ?", config_status.Deleted).
 		First(&data).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err

@@ -30,7 +30,7 @@ Sinking Consul 是一个使用自研 Sinking-Web 框架开发的轻量级微服�
 
 ## 🛠️ 技术架构
 
-- **后端语言**: Go 1.24+
+- **后端语言**: Go 1.26+
 - **Web框架**: Sinking-Web (自研高性能 HTTP 框架)
 - **数据库**: SQLite (轻量级嵌入式数据库)
 - **缓存**: Go-Cache (内存缓存)
@@ -44,7 +44,7 @@ Sinking Consul 是一个使用自研 Sinking-Web 框架开发的轻量级微服�
 sinking-consul/
 ├── server/                    # 后端服务
 │   ├── app/                  # 应用核心代码
-│   │   ├── command/          # 命令处理（任务调度、队列管理）
+│   │   ├── command/          # 命令解析和服务生命周期
 │   │   ├── constant/         # 常量定义
 │   │   ├── http/            # HTTP 层
 │   │   │   ├── controller/   # 控制器（API、管理后台、认证）
@@ -56,10 +56,12 @@ sinking-consul/
 │   │   │   ├── cluster/     # 集群管理服务
 │   │   │   ├── config/      # 配置管理服务
 │   │   │   ├── node/        # 节点管理服务
+│   │   │   ├── task/        # 定时保存与集群同步
 │   │   │   └── log/         # 日志服务
 │   │   └── util/            # 工具类（缓存、验证码、数据库等）
 │   ├── bootstrap/           # 系统启动引导
-│   ├── config/             # 配置文件和数据库
+│   ├── data/server/        # 配置文件和数据库
+│   ├── runtime/daemon/     # 守护进程 PID 和日志
 │   ├── public/             # 静态资源和 SQL 脚本
 │   └── main.go             # 程序入口
 ├── web/                     # 前端管理界面
@@ -70,7 +72,7 @@ sinking-consul/
 ## 🚀 快速开始
 
 ### 环境要求
-- Go 1.24+ 
+- Go 1.26+
 - Node.js 16+ (仅前端开发需要)
 
 ### 编译运行
@@ -89,7 +91,7 @@ go build -o server main.go
 ./server restart  # 重启服务
 
 # Windows 或调试模式直接运行
-go run main.go
+go run main.go run
 ```
 
 ### 访问服务
@@ -98,7 +100,9 @@ go run main.go
 
 ## ⚙️ 配置说明
 
-配置文件位于 `server/config/application.yml`：
+从旧版升级时，先用旧程序停服，将原 `config` 目录移到 `data/server`，保留其中的 `application.yml` 和 `server.db`。路径相对于服务工作目录。集群建议统一升级，避免旧节点无法识别删除版本。
+
+配置文件位于 `server/data/server/application.yml`：
 
 ```yaml
 # 服务配置

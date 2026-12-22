@@ -168,14 +168,14 @@ func (p *ConfigParser) IsSet(path string) bool {
 // 返回：更新成功返回nil，失败返回错误（如解析失败）
 // 注意：更新后会清空现有缓存，同步更新Text格式标识
 func (p *ConfigParser) UpdateConfig(configString, format string) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
 	// 先创建新解析器，确保新配置合法（避免更新过程中破坏原配置）
 	newParser, err := NewConfigParser(configString, format)
 	if err != nil {
 		return fmt.Errorf("更新配置失败: %w", err)
 	}
+
+	p.mu.Lock()
+	defer p.mu.Unlock()
 
 	// 同步核心状态（内容 + 格式 + 数据 + Text格式标识）
 	p.content = newParser.content
@@ -197,36 +197,15 @@ func (p *ConfigParser) UpdateConfig(configString, format string) error {
 // path：配置路径（如 "a.b.c"、"content"（Text格式））
 // 返回：路径对应的字符串值；若路径不存在、转换失败或Text格式路径错误，返回空串
 func (p *ConfigParser) GetString(path string) string {
-	// Text格式特殊处理：仅支持 "content" 路径
-	if p.isTextType {
-		p.mu.RLock()
-		defer p.mu.RUnlock()
-
-		if path != "content" {
-			return ""
-		}
-		content, ok := p.data["content"].(string)
-		if !ok {
-			return ""
-		}
-		return content
-	}
-	// 非Text格式：获取值并转换为字符串
-	value := p.getValueByPathOrNil(path)
-	return p.convertToString(value)
+	return p.convertToString(p.getValueByPathOrNil(path, true))
 }
 
 // GetInt 获取指定路径的int类型值
 // path：配置路径（如 "a.b.port"）
 // 返回：路径对应的int值；若路径不存在、转换失败或为Text格式，返回0
 func (p *ConfigParser) GetInt(path string) int {
-	// Text格式不支持数值类型
-	if p.isTextType {
-		return 0
-	}
-
 	// 依赖GetInt64转换，失败返回0
-	val, _ := p.toInt64(p.getValueByPathOrNil(path))
+	val, _ := p.toInt64(p.getValueByPathOrNil(path, false))
 	return int(val)
 }
 
@@ -234,13 +213,8 @@ func (p *ConfigParser) GetInt(path string) int {
 // path：配置路径（如 "a.b.maxSize"）
 // 返回：路径对应的int64值；若路径不存在、转换失败或为Text格式，返回0
 func (p *ConfigParser) GetInt64(path string) int64 {
-	// Text格式不支持数值类型
-	if p.isTextType {
-		return 0
-	}
-
 	// 获取值并转换，失败返回0
-	val, _ := p.toInt64(p.getValueByPathOrNil(path))
+	val, _ := p.toInt64(p.getValueByPathOrNil(path, false))
 	return val
 }
 
@@ -248,13 +222,8 @@ func (p *ConfigParser) GetInt64(path string) int64 {
 // path：配置路径（如 "a.b.count"）
 // 返回：路径对应的uint值；若路径不存在、转换失败或为Text格式，返回0
 func (p *ConfigParser) GetUint(path string) uint {
-	// Text格式不支持数值类型
-	if p.isTextType {
-		return 0
-	}
-
 	// 依赖GetUint64转换，失败返回0
-	val, _ := p.toUint64(p.getValueByPathOrNil(path))
+	val, _ := p.toUint64(p.getValueByPathOrNil(path, false))
 	return uint(val)
 }
 
@@ -262,13 +231,8 @@ func (p *ConfigParser) GetUint(path string) uint {
 // path：配置路径（如 "a.b.total"）
 // 返回：路径对应的uint64值；若路径不存在、转换失败或为Text格式，返回0
 func (p *ConfigParser) GetUint64(path string) uint64 {
-	// Text格式不支持数值类型
-	if p.isTextType {
-		return 0
-	}
-
 	// 获取值并转换，失败返回0
-	val, _ := p.toUint64(p.getValueByPathOrNil(path))
+	val, _ := p.toUint64(p.getValueByPathOrNil(path, false))
 	return val
 }
 
@@ -276,13 +240,8 @@ func (p *ConfigParser) GetUint64(path string) uint64 {
 // path：配置路径（如 "a.b.version"、"a.b.score"）
 // 返回：路径对应的float64值；若路径不存在、转换失败或为Text格式，返回0.0
 func (p *ConfigParser) GetFloat64(path string) float64 {
-	// Text格式不支持数值类型
-	if p.isTextType {
-		return 0.0
-	}
-
 	// 获取值并转换，失败返回0.0
-	val, _ := p.toFloat64(p.getValueByPathOrNil(path))
+	val, _ := p.toFloat64(p.getValueByPathOrNil(path, false))
 	return val
 }
 
@@ -290,13 +249,8 @@ func (p *ConfigParser) GetFloat64(path string) float64 {
 // path：配置路径（如 "a.b.enable"）
 // 返回：路径对应的bool值；若路径不存在、转换失败或为Text格式，返回false
 func (p *ConfigParser) GetBool(path string) bool {
-	// Text格式不支持布尔类型
-	if p.isTextType {
-		return false
-	}
-
 	// 获取值并转换，失败返回false
-	val, _ := p.toBool(p.getValueByPathOrNil(path))
+	val, _ := p.toBool(p.getValueByPathOrNil(path, false))
 	return val
 }
 
@@ -305,13 +259,8 @@ func (p *ConfigParser) GetBool(path string) bool {
 // 支持的时间格式：RFC3339、RFC3339Nano、2006-01-02 15:04:05、2006-01-02、15:04:05等
 // 返回：路径对应的时间值；若路径不存在、转换失败或为Text格式，返回时间零值（time.Time{}）
 func (p *ConfigParser) GetTime(path string) time.Time {
-	// Text格式不支持时间类型
-	if p.isTextType {
-		return time.Time{}
-	}
-
 	// 获取值并转换，失败返回时间零值
-	val, _ := p.toTime(p.getValueByPathOrNil(path))
+	val, _ := p.toTime(p.getValueByPathOrNil(path, false))
 	return val
 }
 
@@ -320,13 +269,8 @@ func (p *ConfigParser) GetTime(path string) time.Time {
 // 支持的格式："30s"、"5m"、"1h" 等（符合time.ParseDuration规范）
 // 返回：路径对应的时间间隔值；若路径不存在、转换失败或为Text格式，返回0
 func (p *ConfigParser) GetDuration(path string) time.Duration {
-	// Text格式不支持时间间隔类型
-	if p.isTextType {
-		return 0
-	}
-
 	// 获取值并转换，失败返回0
-	val, _ := p.toDuration(p.getValueByPathOrNil(path))
+	val, _ := p.toDuration(p.getValueByPathOrNil(path, false))
 	return val
 }
 
@@ -334,13 +278,8 @@ func (p *ConfigParser) GetDuration(path string) time.Duration {
 // path：配置路径（如 "a.b.params"）
 // 返回：路径对应的Map值；若路径不存在、转换失败或为Text格式，返回空Map（非nil）
 func (p *ConfigParser) GetMap(path string) map[string]interface{} {
-	// Text格式不支持Map类型
-	if p.isTextType {
-		return make(map[string]interface{})
-	}
-
 	// 获取值并转换，失败返回空Map
-	value := p.getValueByPathOrNil(path)
+	value := p.getValueByPathOrNil(path, false)
 	m, err := p.toMap(value)
 	if err != nil {
 		return make(map[string]interface{})
@@ -359,11 +298,6 @@ func (p *ConfigParser) GetStringMap(path string) map[string]interface{} {
 // path：配置路径（如 "a.b.headers"）
 // 返回：路径对应的String Map值；若路径不存在、转换失败或为Text格式，返回空Map（非nil）
 func (p *ConfigParser) GetStringMapString(path string) map[string]string {
-	// Text格式不支持Map类型
-	if p.isTextType {
-		return make(map[string]string)
-	}
-
 	// 先获取Map，再转换为string值的Map
 	valueMap := p.GetMap(path)
 	result := make(map[string]string, len(valueMap))
@@ -377,13 +311,8 @@ func (p *ConfigParser) GetStringMapString(path string) map[string]string {
 // path：配置路径（如 "a.b.list"）
 // 返回：路径对应的切片值；若路径不存在、转换失败或为Text格式，返回空切片（非nil）
 func (p *ConfigParser) GetSlice(path string) []interface{} {
-	// Text格式不支持切片类型
-	if p.isTextType {
-		return make([]interface{}, 0)
-	}
-
 	// 获取值并转换，失败返回空切片
-	value := p.getValueByPathOrNil(path)
+	value := p.getValueByPathOrNil(path, false)
 	slice, err := p.toSlice(value)
 	if err != nil {
 		return make([]interface{}, 0)
@@ -395,11 +324,6 @@ func (p *ConfigParser) GetSlice(path string) []interface{} {
 // path：配置路径（如 "a.b.names"）
 // 返回：路径对应的字符串切片；若路径不存在、转换失败或为Text格式，返回空切片（非nil）
 func (p *ConfigParser) GetStringSlice(path string) []string {
-	// Text格式不支持切片类型
-	if p.isTextType {
-		return make([]string, 0)
-	}
-
 	// 先获取切片，再转换为string元素的切片
 	slice := p.GetSlice(path)
 	result := make([]string, len(slice))
@@ -413,11 +337,6 @@ func (p *ConfigParser) GetStringSlice(path string) []string {
 // path：配置路径（如 "a.b.ids"）
 // 返回：路径对应的整数切片；若路径不存在、转换失败或为Text格式，返回空切片（非nil）
 func (p *ConfigParser) GetIntSlice(path string) []int {
-	// Text格式不支持切片类型
-	if p.isTextType {
-		return make([]int, 0)
-	}
-
 	// 先获取切片，再转换为int元素的切片（单个元素转换失败则整体返回空切片）
 	slice := p.GetSlice(path)
 	result := make([]int, 0, len(slice))
@@ -492,10 +411,16 @@ func (p *ConfigParser) parseProperties() error {
 // 私有方法：数据处理与访问
 // ------------------------------
 
-// getValueByPathOrNil 通过路径获取配置值，失败返回nil（内部使用，无锁保护）
-func (p *ConfigParser) getValueByPathOrNil(path string) interface{} {
+// getValueByPathOrNil 通过路径获取配置值，Text 格式仅允许 GetString 读取 content。
+func (p *ConfigParser) getValueByPathOrNil(path string, allowText bool) interface{} {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
+	if p.isTextType {
+		if allowText && path == "content" {
+			return p.content
+		}
+		return nil
+	}
 
 	// 先查缓存
 	if p.cacheEnabled {

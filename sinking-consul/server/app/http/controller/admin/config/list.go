@@ -1,0 +1,78 @@
+package config
+
+import (
+	"strconv"
+
+	"server/app/enum/log_type"
+	repositoryConfig "server/app/repository/config"
+	"server/app/service"
+	"server/app/util/context"
+)
+
+// List 配置列表
+func List(c *context.Context) {
+	query := c.ValidatePage("create_time", "desc", "group,name,create_time,update_time", "group,name,update_time,create_time")
+	var form struct {
+		Keyword         string `json:"keyword" default:"" validate:"omitempty,max=200" label:"关键词"`
+		Group           string `json:"group" default:"" validate:"omitempty" label:"配置分组"`
+		Name            string `json:"name" default:"" validate:"omitempty" label:"配置名称"`
+		Type            string `json:"type" default:"" validate:"omitempty" label:"配置类型"`
+		Hash            string `json:"hash" default:"" validate:"omitempty" label:"配置hash"`
+		Content         string `json:"content" default:"" validate:"omitempty" label:"配置内容"`
+		Status          string `json:"status" default:"" validate:"omitempty,numeric" label:"状态"`
+		UpdateTimeStart string `json:"update_time_start" default:"" validate:"omitempty,datetime=2006-01-02 15:04:05" label:"更新起始时间"`
+		UpdateTimeEnd   string `json:"update_time_end" default:"" validate:"omitempty,datetime=2006-01-02 15:04:05" label:"更新结束时间"`
+		CreateTimeStart string `json:"create_time_start" default:"" validate:"omitempty,datetime=2006-01-02 15:04:05" label:"创建起始时间"`
+		CreateTimeEnd   string `json:"create_time_end" default:"" validate:"omitempty,datetime=2006-01-02 15:04:05" label:"创建结束时间"`
+	}
+	if ok, msg := c.ValidatorAll(&form); !ok {
+		c.Error(msg)
+		return
+	}
+	where := &repositoryConfig.SelectConfig{}
+	if form.Keyword != "" {
+		where.Keyword = &form.Keyword
+	}
+	if form.Group != "" {
+		where.Group = &form.Group
+	}
+	if form.Name != "" {
+		where.Name = &form.Name
+	}
+	if form.Type != "" {
+		where.Type = &form.Type
+	}
+	if form.Hash != "" {
+		where.Hash = &form.Hash
+	}
+	if form.Content != "" {
+		where.Content = &form.Content
+	}
+	if form.Status != "" {
+		status, err := strconv.Atoi(form.Status)
+		if err != nil {
+			c.Error("状态参数错误")
+			return
+		}
+		where.Status = &status
+	}
+	if form.CreateTimeStart != "" {
+		where.CreateTimeStart = &form.CreateTimeStart
+	}
+	if form.CreateTimeEnd != "" {
+		where.CreateTimeEnd = &form.CreateTimeEnd
+	}
+	if form.UpdateTimeStart != "" {
+		where.UpdateTimeStart = &form.UpdateTimeStart
+	}
+	if form.UpdateTimeEnd != "" {
+		where.UpdateTimeEnd = &form.UpdateTimeEnd
+	}
+	data, err := service.Config.Select(where, query)
+	if err != nil {
+		c.Error("获取失败")
+	} else {
+		service.Log.Create(c.GetRequestIp(), log_type.EventShow, "查看服务配置", "查看服务配置列表")
+		c.SuccessWithData("获取成功", data)
+	}
+}

@@ -1,31 +1,25 @@
 package config
 
 import (
+	"time"
+
+	"server/app/enum/config_status"
 	"server/app/model"
 	"server/app/util/page"
 )
 
 // SelectAll 查询所有
-func (r *Repository) SelectAll() (list []*Config, err error) {
+func (r *Repository) SelectAll() (list []*model.Config, err error) {
 	err = r.Database.Db.Model(&model.Config{}).Find(&list).Error
-	return list, err
-}
-
-// SelectInGroupAndName 根据group name查询
-func (r *Repository) SelectInGroupAndName(keys []*model.Config) (list []*model.Config, err error) {
-	var conditions [][]interface{}
-	for _, key := range keys {
-		if key.Group != "" && key.Name != "" {
-			conditions = append(conditions, []interface{}{key.Group, key.Name})
-		}
-	}
-	err = r.Database.Db.Model(&model.Config{}).Where("(`group`, `name`) IN (?)", conditions).Find(&list).Error
 	return list, err
 }
 
 // Select 查询数据
 func (r *Repository) Select(where *SelectConfig, queryPage *page.Query) (*page.Result[*Config], error) {
-	query := r.Database.Db.Model(&model.Config{})
+	query := r.Database.Db.Table((&model.Config{}).TableName()).
+		Model(&Config{}).
+		Select("group", "name", "type", "hash", "status", "create_time", "update_time").
+		Where("status <> ?", config_status.Deleted)
 	if where != nil {
 		if where.Group != nil {
 			query = query.Where("`group` = ?", *where.Group)
@@ -52,7 +46,11 @@ func (r *Repository) Select(where *SelectConfig, queryPage *page.Query) (*page.R
 			query = query.Where("`update_time` >= ?", *where.UpdateTimeStart)
 		}
 		if where.UpdateTimeEnd != nil {
-			query = query.Where("`update_time` <= ?", *where.UpdateTimeEnd)
+			end, err := time.Parse(time.DateTime, *where.UpdateTimeEnd)
+			if err != nil {
+				return nil, err
+			}
+			query = query.Where("`update_time` < ?", end.Add(time.Second).Format(time.DateTime))
 		}
 		if where.Content != nil {
 			query = query.Where("`content` LIKE ?", "%"+*where.Content+"%")
