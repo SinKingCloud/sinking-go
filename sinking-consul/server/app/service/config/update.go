@@ -66,7 +66,7 @@ func (s *service) change(keys []*model.Config, update func(*model.Config)) error
 		item := *previous
 		update(&item)
 		if item != *previous {
-			stamp(&item, previous)
+			s.stamp(&item, previous)
 			changes = append(changes, &item)
 		}
 	}

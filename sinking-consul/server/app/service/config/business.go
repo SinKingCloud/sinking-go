@@ -18,13 +18,13 @@ func (s *service) initialize() {
 		panic(fmt.Errorf("加载服务配置失败: %w", err))
 	}
 	for _, item := range list {
-		item.Version = version(item)
+		item.Version = s.version(item)
 	}
 	s.store(list)
 }
 
 // version 兼容旧数据，新建后尚未编辑的配置使用创建时间。
-func version(item *model.Config) int64 {
+func (s *service) version(item *model.Config) int64 {
 	if item.Version > 0 {
 		return item.Version
 	}
@@ -32,11 +32,11 @@ func version(item *model.Config) int64 {
 }
 
 // newer 同一版本优先保留删除记录，其余按状态、类型和哈希确定顺序。
-func newer(item, local *model.Config) bool {
+func (s *service) newer(item, local *model.Config) bool {
 	if local == nil {
 		return true
 	}
-	if v := version(item); v != local.Version {
+	if v := s.version(item); v != local.Version {
 		return v > local.Version
 	}
 	if item.Status != local.Status {
@@ -54,7 +54,7 @@ func (s *service) ChangedKeys(list []*model.Config) []*model.Config {
 	defer s.configLock.RUnlock()
 	var keys []*model.Config
 	for _, item := range list {
-		if item != nil && newer(item, s.configPool[item.Group][item.Name]) {
+		if item != nil && s.newer(item, s.configPool[item.Group][item.Name]) {
 			keys = append(keys, &model.Config{Group: item.Group, Name: item.Name})
 		}
 	}
@@ -76,11 +76,11 @@ func (s *service) Sets(list []*model.Config) error {
 			return errors.New("配置分组和名称重复")
 		}
 		seen[key] = true
-		if !newer(item, s.configPool[item.Group][item.Name]) {
+		if !s.newer(item, s.configPool[item.Group][item.Name]) {
 			continue
 		}
 		data := *item
-		data.Version = version(item)
+		data.Version = s.version(item)
 		data.UpdateTime = str.DateTime(time.UnixMicro(data.Version))
 		if data.Status == config_status.Deleted {
 			data.Content, data.Hash = "", ""

@@ -37,7 +37,7 @@ func (s *service) Create(data *model.Config) (err error) {
 	}
 	item := *data
 	item.Hash = str.NewStringTool().Md5(item.Content)
-	stamp(&item, previous)
+	s.stamp(&item, previous)
 	item.CreateTime = item.UpdateTime
 	if err := s.save([]*model.Config{&item}); err != nil {
 		return err

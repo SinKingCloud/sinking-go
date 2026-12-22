@@ -8,7 +8,7 @@ import (
 )
 
 // stamp 同一配置的版本严格递增，避免同一秒内的多次修改相互覆盖。
-func stamp(data, previous *model.Config) {
+func (s *service) stamp(data, previous *model.Config) {
 	data.Version = time.Now().UnixMicro()
 	if previous != nil {
 		data.Version = max(data.Version, previous.Version+1)
