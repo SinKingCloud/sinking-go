@@ -33,8 +33,8 @@ func cli1() {
 	cli := NewClient([]string{"101.201.124.64:5678"}, "sinking-cloud", "gateway", "127.0.0.1:1000", "E10ADC3949BA59ABBE56E057F20F883E")
 	_ = cli.Connect() //链接集群
 	for {
-		fmt.Println(cli.GetAllService())
-		time.Sleep(time.Second)
+		fmt.Println(cli.GetAllConfigs())
+		time.Sleep(2 * time.Second)
 	}
 }
 
@@ -42,7 +42,7 @@ func cli2() {
 	cli := NewClient([]string{"101.201.124.64:5678"}, "sinking-cloud", "admin", "127.0.0.1:1008", "E10ADC3949BA59ABBE56E057F20F883E")
 	_ = cli.Connect() //链接集群
 	for {
-		fmt.Println(cli.GetAllService())
-		time.Sleep(time.Second)
+		fmt.Println(cli.GetAllConfigs())
+		time.Sleep(2 * time.Second)
 	}
 }
