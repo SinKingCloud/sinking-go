@@ -1,220 +1,107 @@
-# Sinking-Go
+<p align="center">
+  <a href="doc/README.md"><img src="doc/assets/sinking-go.svg" alt="Sinking-Go — Web, WebSocket, Consul, Admin" width="100%"></a>
+</p>
 
-🚀 **轻量级高性能微服务解决方案**
+<p align="center">
+  <strong>用 Go 写 HTTP 接口、推送实时消息、管理服务与配置。</strong>
+</p>
 
-Sinking-Go 是一个基于 Go 语言开发的完整微服务解决方案，提供从 Web 框架、WebSocket 支持到服务注册发现的全套组件。专为构建高性能、低成本的分布式系统而设计，让开发者能够快速构建现代化的微服务应用。
+<p align="center">
+  <a href="sinking-web/go.mod"><img alt="Go Modules" src="doc/assets/go.svg"></a>
+  <a href="LICENSE"><img alt="MIT License" src="doc/assets/license.svg"></a>
+  <a href="doc/README.md"><img alt="中文文档" src="doc/assets/docs.svg"></a>
+  <a href="doc/examples.md"><img alt="可运行示例" src="doc/assets/examples.svg"></a>
+</p>
 
-## ✨ 核心特性
+<p align="center">
+  <a href="doc/README.md"><strong>文档中心</strong></a> ·
+  <a href="doc/examples.md">运行示例</a> ·
+  <a href="doc/sinking-admin/routes.md">接口索引</a> ·
+  <a href="doc/contributing.md">参与贡献</a> ·
+  <a href="https://github.com/SinKingCloud/sinking-go/issues">反馈问题</a>
+</p>
 
-- 🌐 **完整的微服务生态**: 包含 Web 框架、WebSocket、服务注册发现等完整组件
-- 🚀 **高性能设计**: 基于 Go 语言，提供卓越的并发性能
-- 🛠️ **开箱即用**: 提供完整的示例和文档，快速上手
-- 💰 **低成本方案**: 轻量级设计，资源占用少，降低运维成本
-- 🔧 **灵活扩展**: 模块化设计，可根据需求选择使用
-- 📱 **跨平台支持**: 支持 Linux、macOS、Windows 等多平台部署
+## 选择你的起点
 
-## 📦 项目架构
+**Sinking-Go** 包含两个可独立引入的 Go 框架和两个完整应用。你可以在已有的 `net/http` 服务里接入 WebSocket，也可以从一个带管理界面的应用开始，沿着真实请求阅读路由、业务逻辑和数据访问代码。
 
-### 🌐 [Sinking-Web](./sinking-web/) - HTTP 框架
-**轻量级高性能 Web 框架**
-- ✅ 高性能路由匹配（基于前缀树）
-- ✅ 灵活的中间件机制
-- ✅ 完整的参数绑定支持
-- ✅ 静态文件服务
-- ✅ 模板渲染支持
-- ✅ HTTP/WebSocket 反向代理
-- ✅ 请求限流控制
+| 项目 | 适用场景 | 快速入口 |
+| :--- | :--- | :--- |
+| **[Sinking-Web](sinking-web/README.md)** | 构建 HTTP API、处理表单与文件，或把现有服务接到反向代理后面 | [指南](doc/sinking-web/README.md) · [示例](doc/sinking-web/examples/) |
+| **[Sinking-WebSocket](sinking-websocket/README.md)** | 管理长连接、按 ID 通知用户、向一组客户端广播 | [指南](doc/sinking-websocket/README.md) · [在线通知](doc/sinking-websocket/push.md) |
+| **[Sinking-Consul](sinking-consul/README.md)** | 注册业务实例、发现服务、按分组同步配置，通过 Go 客户端调用服务 | [指南](doc/sinking-consul/README.md) · [Go SDK](doc/sinking-consul/client.md) |
+| **[Sinking-Admin](sinking-admin/README.md)** | 在一个进程中运行用户中心与管理后台，处理权限、订单、文件、消息和任务 | [指南](doc/sinking-admin/README.md) · [单体结构](doc/sinking-admin/architecture.md) |
 
-### 🔗 [Sinking-WebSocket](./sinking-websocket/) - WebSocket 框架
-**WebSocket 连接管理框架**
-- ✅ 连接池管理
-- ✅ 事件驱动处理
-- ✅ 并发安全设计
-- ✅ 简洁易用 API
+## 试一个真实请求
 
-### 🏢 [Sinking-Consul](./sinking-consul/) - 服务治理中心
-**微服务注册与配置中心**
-- ✅ 服务注册与发现
-- ✅ 配置中心管理
-- ✅ 集群管理与同步
-- ✅ Web 管理界面
-- ✅ Go 客户端 SDK
-
-### 📚 [Sinking-Demo](./sinking-demo/) - 使用示例
-**完整的框架使用示例**
-- ✅ Web 框架使用示例
-- ✅ WebSocket 实现示例
-- ✅ 中间件使用示例
-- ✅ 代理功能示例
-
-## 🚀 快速开始
-
-### 1. 环境准备
-
-```bash
-# 确保安装了 Go 1.21+ 和 Node.js 16+
-go version
-node --version
-```
-
-### 2. 克隆项目
+只需要 Go 和 curl。示例通过本地模块引用仓库里的 Sinking-Web，无需数据库。在终端中执行以下命令。
 
 ```bash
 git clone https://github.com/SinKingCloud/sinking-go.git
-cd sinking-go
+cd sinking-go/doc/sinking-web/examples
+go run .
 ```
 
-### 3. 运行示例
+在另一个终端查询一本书。
 
 ```bash
-# 运行 Web 框架示例
-cd sinking-demo
-go mod tidy
-go run main.go
-
-# 访问 http://localhost:8888
+curl -sS -H 'X-Request-ID: sample-42' \
+  'http://127.0.0.1:18080/api/v1/books/42?lang=en'
 ```
 
-### 4. 启动服务注册中心
+```json
+{"id":42,"lang":"en","request_id":"sample-42"}
+```
+
+`42` 来自路径，`lang` 来自查询参数，`request_id` 由中间件传给处理函数。对照 [路由入口](doc/sinking-web/examples/main.go) 和 [图书接口](doc/sinking-web/examples/books.go) 就能看到三者怎样组合成响应。
+
+<details>
+<summary><strong>再试一次实时推送</strong>　给两个浏览器页面分别发消息</summary>
+
+从仓库根目录启动通知服务。
 
 ```bash
-# 启动 Consul 服务
-cd sinking-consul/server
-go build -o server main.go
-./server run
-
-# 访问管理界面 http://localhost:5678
-# 默认账户: admin / 123456
+cd doc/sinking-websocket/examples
+go run ./notify
 ```
 
-### 5. 启动开发环境
+打开 [Alice](http://127.0.0.1:18083/?id=alice) 和 [Bob](http://127.0.0.1:18083/?id=bob)。两个页面登记后，按 [定向通知和广播](doc/sinking-websocket/push.md) 发送消息，对比两个页面收到的内容。也可以使用 [Go 客户端](doc/sinking-websocket/examples/client/main.go) 验证。
+
+</details>
+
+<details>
+<summary><strong>读一份业务配置</strong>　离线体验 Consul 客户端</summary>
+
+从仓库根目录运行示例，读取 YAML 中的端口、超时和地区列表。
 
 ```bash
-# 启动完整开发环境
-cd sinking-env
-docker-compose up -d
+cd doc/sinking-consul/examples
+go run .
 ```
 
-## 📖 使用文档
+接入注册中心后，同一个程序还能 [注册服务、发现可用实例并调用 HTTP RPC](doc/sinking-consul/client.md)。
 
-### 核心框架文档
-- [Sinking-Web 使用指南](./sinking-web/doc.md) - Web 框架完整使用文档
-- [Sinking-WebSocket 使用指南](./sinking-websocket/doc.md) - WebSocket 框架使用文档
-- [Sinking-Consul 使用指南](./sinking-consul/doc.md) - 服务治理中心使用文档
+</details>
 
-### 快速参考
-- [Web 框架快速开始](./sinking-web/README.md)
-- [WebSocket 框架快速开始](./sinking-websocket/README.md)
-- [服务治理中心快速开始](./sinking-consul/README.md)
+## 从框架到应用
 
-## 🏗️ 架构设计
+| 想了解的实现 | 从这里读起 |
+| --- | --- |
+| 一个请求如何被解析、校验并送到业务层 | [Web 参数绑定](doc/sinking-web/requests.md) → [Admin 路由表](doc/sinking-admin/routes.md) → [服务与仓储](doc/sinking-admin/architecture.md) |
+| 用户在多个页面在线时，如何跨实例投递通知 | [WebSocket 连接管理](doc/sinking-websocket/reference.md) → [Admin 连接凭证](doc/sinking-admin/api.md) → [多实例协作](doc/sinking-admin/operations.md) |
+| 两个服务如何共享配置、发现彼此 | [Consul HTTP 接口](doc/sinking-consul/api.md) → [客户端调用](doc/sinking-consul/client.md) → [双节点实验](doc/sinking-consul/cluster.md) |
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Sinking-Go 生态系统                      │
-├─────────────────────────────────────────────────────────────┤
-│  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐            │
-│  │   前端应用   │ │   移动应用   │ │  第三方应用  │            │
-│  └─────────────┘ └─────────────┘ └─────────────┘            │
-├─────────────────────────────────────────────────────────────┤
-│                      API 网关层                             │
-│  ┌─────────────────────────────────────────────────────────┐ │
-│  │              Sinking-Web (HTTP + WebSocket)            │ │
-│  │  • 路由管理  • 中间件  • 代理转发  • 限流控制          │ │
-│  └─────────────────────────────────────────────────────────┘ │
-├─────────────────────────────────────────────────────────────┤
-│                      微服务层                               │
-│  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐            │
-│  │  用户服务   │ │  订单服务   │ │  支付服务   │            │
-│  └─────────────┘ └─────────────┘ └─────────────┘            │
-├─────────────────────────────────────────────────────────────┤
-│                    服务治理层                               │
-│  ┌─────────────────────────────────────────────────────────┐ │
-│  │                 Sinking-Consul                         │ │
-│  │  • 服务注册  • 配置管理  • 健康检查  • 负载均衡        │ │
-│  └─────────────────────────────────────────────────────────┘ │
-├─────────────────────────────────────────────────────────────┤
-│                     基础设施层                               │
-│  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐            │
-│  │   数据库    │ │    缓存     │ │   消息队列   │            │
-│  └─────────────┘ └─────────────┘ └─────────────┘            │
-└─────────────────────────────────────────────────────────────┘
-```
+### 构建应用镜像
 
-## 🎯 适用场景
+两个项目各有独立的 `build/Dockerfile`。构建前请先按对应指南准备前端资源，仓库中的默认首页仅供占位。
 
-### 🌐 Web 应用开发
-- RESTful API 服务
-- 前后端分离应用
-- 单页面应用 (SPA)
-- 移动应用后端
+| 应用 | 运行依赖 | 构建入口 |
+| --- | --- | --- |
+| Sinking-Consul | 内嵌 SQLite | [镜像构建](doc/sinking-consul/docker.md) · [Dockerfile](sinking-consul/build/Dockerfile) |
+| Sinking-Admin | MySQL + Redis | [镜像构建](doc/sinking-admin/docker.md) · [Dockerfile](sinking-admin/build/Dockerfile) |
 
-### 🏢 微服务架构
-- 服务注册与发现
-- 配置中心管理
-- API 网关
-- 负载均衡
+## 社区
 
-### 💬 实时通信
-- 在线聊天系统
-- 实时通知
-- 数据推送
-- 协作应用
+欢迎通过 [Issues](https://github.com/SinKingCloud/sinking-go/issues) 提交可复现的问题，在 [Discussions](https://github.com/SinKingCloud/sinking-go/discussions) 讨论设计，或按 [贡献指南](doc/contributing.md) 改进代码、示例和文档。
 
-### 🔄 系统集成
-- 反向代理
-- 服务编排
-- 数据同步
-- 第三方集成
-
-## 🔄 开发路线
-
-### 已完成 ✅
-- [x] Sinking-Web HTTP 框架核心功能
-- [x] Sinking-WebSocket 连接管理
-- [x] Sinking-Consul 服务注册发现
-- [x] 完整使用示例和文档
-
-## 🤝 贡献指南
-
-我们欢迎所有形式的贡献！
-
-### 如何参与
-1. Fork 本项目
-2. 创建功能分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 创建 Pull Request
-
-### 贡献方式
-- 🐛 报告 Bug
-- 💡 提出新功能建议
-- 📝 改进文档
-- 🔧 提交代码
-- 🧪 编写测试用例
-
-## 📄 许可证
-
-本项目采用 MIT 许可证，详见 [LICENSE](./LICENSE) 文件。
-
-## 📞 联系我们
-
-### 作者信息
-- **作者**: SinKingCloud
-- **博客**: [https://www.clwl.online](https://www.clwl.online)
-
-### 社区交流
-- **QQ**: 1178710004
-- **微信**: sinking-cloud
-- **GitHub**: [https://github.com/SinKingCloud/sinking-go](https://github.com/SinKingCloud/sinking-go)
-
-### 问题反馈
-- [提交 Issue](https://github.com/SinKingCloud/sinking-go/issues)
-- [参与讨论](https://github.com/SinKingCloud/sinking-go/discussions)
-
----
-
-⭐ **如果这个项目对您有帮助，请给我们一个 Star！**
-
-让我们一起构建更好的微服务生态系统！ 🚀
-
+[MIT License](LICENSE) · [SinKingCloud](https://github.com/SinKingCloud)

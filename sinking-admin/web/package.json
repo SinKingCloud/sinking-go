@@ -1,0 +1,25 @@
+{
+  "private": true,
+  "author": "",
+  "scripts": {
+    "dev": "PORT=9002 umi dev",
+    "build": "umi build",
+    "postinstall": "umi setup",
+    "setup": "umi setup",
+    "start": "npm run dev"
+  },
+  "dependencies": {
+    "@umijs/plugins": "^4.7.46",
+    "antd": "^6.7.4",
+    "antd-style": "^4.1.0",
+    "go-captcha-react": "^1.0.5",
+    "sinking-antd": "^1.3.2",
+    "umi": "^4.7.46",
+    "umi-request": "^1.4.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -11,7 +11,7 @@ func (s *service) runSave() {
 	defer ticker.Stop()
 	for {
 		select {
-		case <-s.stop:
+		case <-s.ctx.Done():
 			return
 		case <-ticker.C:
 			s.save()

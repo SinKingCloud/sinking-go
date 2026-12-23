@@ -1,0 +1,10 @@
+.DS_Store
+/server/data/
+/server/runtime/
+/server/server
+/server/public/dist/*
+!/server/public/dist/index.html
+/web/node_modules/
+/web/.umi/
+/web/src/.umi*
+/web/dist/

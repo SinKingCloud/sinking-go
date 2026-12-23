@@ -1,13 +1,13 @@
 package command
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
 
 	"server/app"
 	"server/app/constant"
-	"server/app/service"
 	"server/app/util/daemon"
 	"server/app/util/platform"
 	"server/bootstrap"
@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	pidFileName = constant.DaemonPath + "/server.pid"
+	controlPath = constant.DaemonPath + "/control"
 	logFileName = constant.DaemonPath + "/server.log"
 	serviceName = "sinking-consul"
 )
@@ -28,7 +28,7 @@ func (s *Server) initDaemon() error {
 	if err := os.MkdirAll(constant.DaemonPath, 0755); err != nil {
 		return err
 	}
-	manager, err := daemon.NewDaemon(pidFileName, logFileName, s.run)
+	manager, err := daemon.NewDaemon(controlPath, logFileName, s.run)
 	if err != nil {
 		return fmt.Errorf("创建守护进程管理器失败: %w", err)
 	}
@@ -42,17 +42,20 @@ func (s *Server) initDaemon() error {
 	return nil
 }
 
-func (s *Server) run(stop <-chan struct{}) {
+// run 由 Daemon 统一接收前台信号和后台停止通知，资源释放后再关闭控制端点。
+func (s *Server) run(stop <-chan struct{}) (err error) {
 	defer func() {
-		if err := bootstrap.Close(); err != nil {
-			log.Printf("释放程序资源失败: %v", err)
-		}
+		err = errors.Join(err, bootstrap.Close())
 	}()
-	bootstrap.Load()
-	service.Init()
-	shutdown := service.Boot()
-	defer shutdown()
-	app.Run(stop)
+	if err := bootstrap.Load(); err != nil {
+		return err
+	}
+	select {
+	case <-stop:
+		return nil
+	default:
+	}
+	return app.Run(stop)
 }
 
 func (s *Server) start() error {

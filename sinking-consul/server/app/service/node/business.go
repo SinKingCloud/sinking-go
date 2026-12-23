@@ -12,26 +12,25 @@ import (
 )
 
 // initialize 初始化节点，等待新的心跳确认在线状态。
-func (s *service) initialize() {
-	s.once.Do(func() {
-		offline := node_online_status.Offline
-		if err := s.UpdateAll(&repositoryNode.UpdateNode{OnlineStatus: &offline}); err != nil {
-			panic(fmt.Errorf("初始化节点状态失败: %w", err))
+func (s *service) initialize() error {
+	offline := node_online_status.Offline
+	if err := s.UpdateAll(&repositoryNode.UpdateNode{OnlineStatus: &offline}); err != nil {
+		return fmt.Errorf("初始化节点状态失败: %w", err)
+	}
+	all, err := s.repository.SelectAll()
+	if err != nil {
+		return fmt.Errorf("加载节点失败: %w", err)
+	}
+	for _, item := range all {
+		item.OnlineStatus = offline
+		entry := &Node{Node: item, Version: max(0, time.Time(item.UpdateTime.DateTime).UnixMicro())}
+		if item.Status == node_status.Deleted {
+			s.markDeletedLocked(item.Address, entry.Version)
+			continue
 		}
-		all, err := s.repository.SelectAll()
-		if err != nil {
-			panic(fmt.Errorf("加载节点失败: %w", err))
-		}
-		for _, item := range all {
-			item.OnlineStatus = offline
-			entry := &Node{Node: item, Version: max(0, time.Time(item.UpdateTime.DateTime).UnixMicro())}
-			if item.Status == node_status.Deleted {
-				s.markDeletedLocked(item.Address, entry.Version)
-				continue
-			}
-			s.putLocked(entry, false)
-		}
-	})
+		s.putLocked(entry, false)
+	}
+	return nil
 }
 
 // clone 复制节点，避免把缓存中的指针传给调用方。

@@ -27,7 +27,7 @@ var (
 )
 
 // Init 初始化服务
-func Init() {
+func Init(stop <-chan struct{}) error {
 	conf := global.App.Config
 	cache := global.App.Cache
 	database := global.App.Database
@@ -36,27 +36,38 @@ func Init() {
 	nodeRepository := repositoryNode.NewRepository(database)
 	configRepository := repositoryConfig.NewRepository(database)
 
+	var err error
 	Setting = serviceSetting.NewService(conf)
 	Auth = serviceAuth.NewService(Setting, cache)
-	Config = serviceConfig.NewService(configRepository, cache)
-	Node = serviceNode.NewService(nodeRepository, cache)
-	Cluster = serviceCluster.NewService(clusterRepository, cache, Setting, Node, Config)
+	Config, err = serviceConfig.NewService(configRepository, cache)
+	if err != nil {
+		return err
+	}
+	Node, err = serviceNode.NewService(nodeRepository, cache)
+	if err != nil {
+		return err
+	}
+	Cluster, err = serviceCluster.NewService(clusterRepository, cache, Setting, Node, Config)
+	if err != nil {
+		return err
+	}
 	Task = serviceTask.NewService(Cluster, Node)
 	Log = serviceLog.NewService(logRepository)
-}
-
-// Boot 启动服务运行时，并返回统一的清理函数。
-func Boot() func() {
-	if Task != nil {
-		Task.Start()
+	select {
+	case <-stop:
+		return nil
+	default:
+		return Task.Start()
 	}
-	return Close
 }
 
-// Close 停止后台任务并等待操作日志写入完成。
+// Close 等待最后一批节点和集群状态保存完成，再关闭集群连接和日志队列。
 func Close() {
 	if Task != nil {
 		Task.Close()
+	}
+	if Cluster != nil {
+		Cluster.Close()
 	}
 	if Log != nil {
 		Log.Close()

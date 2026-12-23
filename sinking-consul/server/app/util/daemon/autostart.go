@@ -12,17 +12,6 @@ import (
 	"strings"
 )
 
-// AutoStartOptions 描述程序启动参数和系统自启动项。
-// Executable、WorkingDirectory 默认使用当前程序和工作目录。
-// Arguments 为 nil 时沿用当前进程参数，空切片表示不传参数；Name 仅管理系统自启动时必填。
-type AutoStartOptions struct {
-	Name               string
-	Executable         string
-	WorkingDirectory   string
-	Arguments          []string
-	KeepChildProcesses bool // Linux 服务退出时保留子进程，由应用决定如何清理。
-}
-
 // installAutoStart 安装并启用系统自启动。
 func (u *Daemon) installAutoStart() error {
 	options, err := u.normalizeOptions()
@@ -181,7 +170,7 @@ KillMode=%s
 
 [Install]
 WantedBy=multi-user.target
-`, options.Name, strings.ReplaceAll(options.WorkingDirectory, "%", "%%"), strings.Join(arguments, " "), int(u.StopTimeout.Seconds())+10, killMode)
+`, options.Name, strings.ReplaceAll(options.WorkingDirectory, "%", "%%"), strings.Join(arguments, " "), int(u.stopTimeout().Seconds())+10, killMode)
 	path := u.systemdUnitPath(options.Name)
 	if err := os.WriteFile(path, []byte(unit), 0644); err != nil {
 		return fmt.Errorf("写入 systemd 服务文件失败: %w", err)
@@ -409,6 +398,7 @@ func (u *Daemon) installLaunchAgent(options AutoStartOptions) error {
 	content.WriteString("<key>WorkingDirectory</key><string>" + u.xmlText(options.WorkingDirectory) + "</string>")
 	content.WriteString("<key>RunAtLoad</key><true/>")
 	content.WriteString("<key>KeepAlive</key><true/>")
+	fmt.Fprintf(&content, "<key>ExitTimeOut</key><integer>%d</integer>", int(u.stopTimeout().Seconds())+10)
 	content.WriteString("<key>StandardOutPath</key><string>" + u.xmlText(logPath) + "</string>")
 	content.WriteString("<key>StandardErrorPath</key><string>" + u.xmlText(logPath) + "</string>")
 	content.WriteString("</dict></plist>\n")

@@ -1,12 +1,8 @@
 package route
 
 import (
-	"context"
-	"errors"
 	"net"
-	"net/http"
 	"strconv"
-	"time"
 
 	"server/global"
 
@@ -34,51 +30,16 @@ func loadErrorHandle(s *sinking_web.Engine) {
 	})
 }
 
-// Init 初始化server
-func Init(stop <-chan struct{}) {
-	//实例化一个http server
+// Init 注册路由并同步绑定端口，监听失败时不启动后台任务。
+func Init() (*Server, error) {
 	r := sinking_web.Default()
-	//设置是否以debug模式运行
 	r.SetDebugMode(global.App.IsDebug())
-	//加载错误handle
 	loadErrorHandle(r)
-	//加载app
 	loadApp(r)
-	//启动http server
 	host, port := global.App.ServerAddr()
-	address := net.JoinHostPort(host, strconv.Itoa(port))
-	sinking_web.Author(r, address)
-	httpServer := &http.Server{
-		Addr:              address,
-		Handler:           r,
-		ReadTimeout:       time.Minute,
-		ReadHeaderTimeout: time.Minute,
-		WriteTimeout:      time.Minute,
-		IdleTimeout:       time.Minute,
-	}
-	done := make(chan error, 1)
-	go func() {
-		err := httpServer.ListenAndServe()
-		if errors.Is(err, http.ErrServerClosed) {
-			err = nil
-		}
-		done <- err
-	}()
-	select {
-	case err := <-done:
-		if err != nil {
-			panic(err)
-		}
-		return
-	case <-stop:
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	err := httpServer.Shutdown(ctx)
-	cancel()
+	listener, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
-		_ = httpServer.Close()
+		return nil, err
 	}
-	if err = <-done; err != nil {
-		panic(err)
-	}
+	return &Server{listener: listener, engine: r}, nil
 }

@@ -1,0 +1,12 @@
+# 镜像仅编译 Go 服务和已准备好的嵌入资源
+**
+!server/
+server/**
+!server/app/
+!server/bootstrap/
+!server/global/
+!server/public/
+!server/go.mod
+!server/go.sum
+!server/main.go
+**/.DS_Store

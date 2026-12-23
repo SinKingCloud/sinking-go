@@ -12,15 +12,16 @@ import (
 )
 
 // initialize 一次加载配置和删除记录
-func (s *service) initialize() {
+func (s *service) initialize() error {
 	list, err := s.repository.SelectAll()
 	if err != nil {
-		panic(fmt.Errorf("加载服务配置失败: %w", err))
+		return fmt.Errorf("加载服务配置失败: %w", err)
 	}
 	for _, item := range list {
 		item.Version = s.version(item)
 	}
 	s.store(list)
+	return nil
 }
 
 // version 兼容旧数据，新建后尚未编辑的配置使用创建时间。

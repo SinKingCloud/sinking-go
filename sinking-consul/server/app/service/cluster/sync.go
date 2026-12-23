@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"sync"
@@ -31,7 +32,7 @@ func (r *nodeSyncResponse) UnmarshalJSON(data []byte) error {
 }
 
 // SynchronizeRemoteData 同步集群信息，写入期间跳过本轮同步。
-func (s *service) SynchronizeRemoteData(remoteAddress string) error {
+func (s *service) SynchronizeRemoteData(ctx context.Context, remoteAddress string) error {
 	if s.nodeService == nil && s.configService == nil {
 		return nil
 	}
@@ -62,16 +63,21 @@ func (s *service) SynchronizeRemoteData(remoteAddress string) error {
 
 	var err error
 	if s.nodeService != nil {
-		err = s.syncNodes(remoteAddress)
+		err = s.syncNodes(ctx, remoteAddress)
 	}
-	if s.configService != nil {
-		err = errors.Join(err, s.syncConfigs(remoteAddress))
+	if s.configService != nil && ctx.Err() == nil {
+		configErr := s.syncConfigs(ctx, remoteAddress)
+		// 取消配置拉取时仍需向上报告前面的节点写入错误。
+		if err != nil && errors.Is(configErr, context.Canceled) {
+			return err
+		}
+		err = errors.Join(err, configErr)
 	}
 	return err
 }
 
 // syncNodes 同一地址只允许一个同步请求，合并成功后再推进游标。
-func (s *service) syncNodes(address string) error {
+func (s *service) syncNodes(ctx context.Context, address string) error {
 	value, _ := s.nodeSync.LoadOrStore(address, &nodeSyncState{})
 	state := value.(*nodeSyncState)
 	if !state.mu.TryLock() {
@@ -81,7 +87,7 @@ func (s *service) syncNodes(address string) error {
 
 	var result nodeSyncResponse
 	body := map[string]interface{}{"cursor": state.cursor}
-	if err := s.request(address, "node", body, &result); err != nil {
+	if err := s.request(ctx, address, "node", body, &result); err != nil {
 		return err
 	}
 	if err := s.nodeService.ApplySync(&result.SyncResult); err != nil {
@@ -94,10 +100,10 @@ func (s *service) syncNodes(address string) error {
 	return nil
 }
 
-func (s *service) syncConfigs(address string) error {
+func (s *service) syncConfigs(ctx context.Context, address string) error {
 	body := map[string]interface{}{"sync": true, "show_content": false}
 	var list []*model.Config
-	if err := s.request(address, "config", body, &list); err != nil {
+	if err := s.request(ctx, address, "config", body, &list); err != nil {
 		return err
 	}
 	keys := s.configService.ChangedKeys(list)
@@ -107,7 +113,7 @@ func (s *service) syncConfigs(address string) error {
 	body["show_content"] = true
 	body["keys"] = keys
 	var changes []*model.Config
-	if err := s.request(address, "config", body, &changes); err != nil {
+	if err := s.request(ctx, address, "config", body, &changes); err != nil {
 		return err
 	}
 	return s.configService.Sets(changes)

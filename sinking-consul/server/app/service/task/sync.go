@@ -1,6 +1,8 @@
 package task
 
 import (
+	"context"
+	"errors"
 	"log"
 	"time"
 
@@ -20,7 +22,7 @@ func (s *service) runSync() {
 	s.refresh(false)
 	for i := 1; ; i++ {
 		select {
-		case <-s.stop:
+		case <-s.ctx.Done():
 			return
 		case <-ticker.C:
 			s.refresh(i%3 == 0)
@@ -29,6 +31,9 @@ func (s *service) runSync() {
 }
 
 func (s *service) refresh(syncData bool) {
+	if s.ctx.Err() != nil {
+		return
+	}
 	cutoff := time.Now().Add(-time.Minute).Unix()
 	if s.nodeService != nil {
 		s.nodeService.MarkOfflineBefore(cutoff)
@@ -38,6 +43,9 @@ func (s *service) refresh(syncData bool) {
 	}
 	s.clusterService.MarkOfflineBefore(cutoff)
 	s.clusterService.Each(func(address string, value *model.Cluster) bool {
+		if s.ctx.Err() != nil {
+			return false
+		}
 		s.queue.SendUnicastTask(syncTask{Address: address})
 		if syncData && value.Status == cluster_status.Online {
 			s.queue.SendUnicastTask(syncTask{Address: address, SyncData: true})
@@ -46,13 +54,17 @@ func (s *service) refresh(syncData bool) {
 	})
 }
 
+// exec 停机时跳过队列中尚未发出的周期请求。
 func (s *service) exec(task syncTask) error {
+	if s.ctx.Err() != nil {
+		return nil
+	}
 	if task.SyncData {
-		if err := s.clusterService.SynchronizeRemoteData(task.Address); err != nil {
+		if err := s.clusterService.SynchronizeRemoteData(s.ctx, task.Address); err != nil && !errors.Is(err, context.Canceled) {
 			log.Printf("同步远程集群 %s 数据失败: %v", task.Address, err)
 			return err
 		}
-	} else if err := s.clusterService.RegisterRemoteService(task.Address); err != nil {
+	} else if err := s.clusterService.RegisterRemoteService(s.ctx, task.Address); err != nil && !errors.Is(err, context.Canceled) {
 		log.Printf("注册远程集群 %s 失败: %v", task.Address, err)
 		return err
 	}

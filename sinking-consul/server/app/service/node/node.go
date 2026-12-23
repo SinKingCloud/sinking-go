@@ -38,7 +38,6 @@ type service struct {
 	repository repositoryNode.Interface
 	cache      cache.Interface
 
-	once                    sync.Once
 	operationMu             sync.Mutex // 串行执行保存、创建、编辑和删除，不阻塞心跳。
 	nodePool                map[string]map[string]*Node
 	byAddress               map[string]*Node
@@ -52,7 +51,7 @@ type service struct {
 }
 
 // NewService 创建节点服务
-func NewService(repository repositoryNode.Interface, cache cache.Interface) *service {
+func NewService(repository repositoryNode.Interface, cache cache.Interface) (Service, error) {
 	s := &service{
 		repository:          repository,
 		cursor:              SyncCursor{Epoch: rand.Text()},
@@ -63,6 +62,8 @@ func NewService(repository repositoryNode.Interface, cache cache.Interface) *ser
 		dirty:               make(map[string]struct{}),
 		nodeLastOperateTime: make(map[string]int64),
 	}
-	s.initialize()
-	return s
+	if err := s.initialize(); err != nil {
+		return nil, err
+	}
+	return s, nil
 }

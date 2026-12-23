@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"context"
 	"net/http"
 	"sync"
 	"time"
@@ -23,8 +24,8 @@ type Service interface {
 	Register(address string)
 	MarkOfflineBefore(cutoff int64)
 	GetLocalAddr() string
-	RegisterRemoteService(remoteAddress string) error
-	SynchronizeRemoteData(remoteAddress string) error
+	RegisterRemoteService(ctx context.Context, remoteAddress string) error
+	SynchronizeRemoteData(ctx context.Context, remoteAddress string) error
 	SyncDataLock(owner string) error
 	SyncDataUnLock(owner string) error
 	CreateConfig(data *model.Config) error
@@ -33,6 +34,7 @@ type Service interface {
 	UpdateNode(data *NodeUpdateValidate) error
 	DeleteNode(addresses []string) error
 	Save() error
+	Close()
 }
 
 // service 集群服务
@@ -56,7 +58,7 @@ type service struct {
 }
 
 // NewService 创建集群服务
-func NewService(repository cluster.Interface, cache cache.Interface, setting setting.Service, nodeService node.Service, configService config.Service) Service {
+func NewService(repository cluster.Interface, cache cache.Interface, setting setting.Service, nodeService node.Service, configService config.Service) (Service, error) {
 	s := &service{
 		repository:    repository,
 		saved:         make(map[string]*model.Cluster),
@@ -74,6 +76,14 @@ func NewService(repository cluster.Interface, cache cache.Interface, setting set
 			},
 		},
 	}
-	s.initialize()
-	return s
+	if err := s.initialize(); err != nil {
+		s.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
+// Close 集群请求处理完成后，释放客户端保留的空闲连接。
+func (s *service) Close() {
+	s.globalClient.CloseIdleConnections()
 }

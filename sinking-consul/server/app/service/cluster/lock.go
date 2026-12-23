@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
@@ -90,7 +91,8 @@ func (s *service) broadcast(addresses []string, action string, body interface{})
 		limit <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-limit }()
-			if err := s.request(address, action, body, nil); err != nil {
+			// 写入和解锁独立于后台同步任务，等待各节点返回。
+			if err := s.request(context.Background(), address, action, body, nil); err != nil {
 				errs[i] = fmt.Errorf("集群节点 %s: %w", address, err)
 			}
 		})

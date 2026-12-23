@@ -1,6 +1,8 @@
 package task
 
 import (
+	"context"
+	"fmt"
 	"runtime"
 	"sync"
 
@@ -11,7 +13,7 @@ import (
 
 // Service 定时任务服务接口
 type Service interface {
-	Start()
+	Start() error
 	Close()
 }
 
@@ -20,7 +22,8 @@ type service struct {
 	nodeService    serviceNode.Service
 	queue          *queue.UnicastClient[syncTask]
 	mu             sync.Mutex
-	stop           chan struct{}
+	ctx            context.Context
+	cancel         context.CancelFunc
 	workers        sync.WaitGroup
 	closed         bool
 }
@@ -34,23 +37,24 @@ func NewService(clusterService serviceCluster.Service, nodeService serviceNode.S
 }
 
 // Start 启动集群同步和状态保存任务
-func (s *service) Start() {
+func (s *service) Start() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed || s.stop != nil {
-		return
+	if s.closed || s.cancel != nil {
+		return nil
 	}
 	client, err := queue.RegisterMemoryUnicast("sync", 1, runtime.NumCPU(), s.exec)
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("启动集群同步队列失败: %w", err)
 	}
 	s.queue = client
-	s.stop = make(chan struct{})
+	s.ctx, s.cancel = context.WithCancel(context.Background())
 	s.workers.Go(s.runSync)
 	s.workers.Go(s.runSave)
+	return nil
 }
 
-// Close 先停止定时任务，等待队列消费完成后再保存最后一批变更。
+// Close 取消定时任务和远端拉取，等待队列完成本地合并后保存最后一批变更。
 func (s *service) Close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -58,8 +62,8 @@ func (s *service) Close() {
 		return
 	}
 	s.closed = true
-	if s.stop != nil {
-		close(s.stop)
+	if s.cancel != nil {
+		s.cancel()
 		s.workers.Wait()
 		_ = s.queue.Stop()
 	}

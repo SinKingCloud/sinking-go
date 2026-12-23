@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebSocket 通知</title>
+<style>
+  body { max-width: 42rem; margin: 4rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui; }
+  li { margin: .5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<h1>WebSocket 通知</h1>
+<p><a href="/?id=alice">使用 alice</a> · <a href="/?id=bob" target="_blank" rel="noopener">新开 bob 页面</a></p>
+<p role="status">正在登记…</p>
+<ol aria-live="polite"></ol>
+<script>
+  const id = new URLSearchParams(location.search).get("id") || "alice";
+  const socket = new WebSocket("ws://" + location.host + "/ws?id=" + encodeURIComponent(id));
+  const statusLine = document.querySelector("[role=status]");
+  socket.onmessage = event => {
+    const msg = JSON.parse(event.data);
+    if (msg.type === "ready") {
+      statusLine.textContent = msg.id + " 已登记，等待通知";
+      return;
+    }
+    const li = document.createElement("li");
+    li.textContent = msg.text;
+    document.querySelector("ol").appendChild(li);
+  };
+  socket.onclose = event => {
+    statusLine.textContent = id + " 已断开，关闭码 " + event.code + "。刷新页面重新连接。";
+  };
+</script>
+</html>

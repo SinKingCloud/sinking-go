@@ -2,6 +2,7 @@ package cluster
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,7 +13,7 @@ import (
 )
 
 // request 向集群节点发送请求
-func (s *service) request(address, action string, body, result interface{}) error {
+func (s *service) request(ctx context.Context, address, action string, body, result interface{}) error {
 	if s.setting == nil {
 		return errors.New("系统设置服务未初始化")
 	}
@@ -24,7 +25,7 @@ func (s *service) request(address, action string, body, result interface{}) erro
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(data))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(data))
 	if err != nil {
 		return err
 	}
@@ -56,7 +57,7 @@ func (s *service) request(address, action string, body, result interface{}) erro
 }
 
 // RegisterRemoteService 向集群节点发送注册请求
-func (s *service) RegisterRemoteService(remoteAddress string) error {
+func (s *service) RegisterRemoteService(ctx context.Context, remoteAddress string) error {
 	if s.setting == nil {
 		return errors.New("系统设置服务未初始化")
 	}
@@ -65,5 +66,5 @@ func (s *service) RegisterRemoteService(remoteAddress string) error {
 		s.Register(local)
 		return nil
 	}
-	return s.request(remoteAddress, "register", map[string]string{"address": local}, nil)
+	return s.request(ctx, remoteAddress, "register", map[string]string{"address": local}, nil)
 }

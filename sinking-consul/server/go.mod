@@ -3,7 +3,7 @@ module server
 go 1.26.0
 
 require (
-	github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261222103907-0d48ddf7faf2
+	github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261223070500-feefbe046448
 	github.com/afocus/captcha v0.0.0-20261010084330-e33d8d71d730
 	github.com/glebarez/sqlite v1.11.0
 	github.com/go-playground/locales v0.14.2
@@ -13,9 +13,11 @@ require (
 	github.com/patrickmn/go-cache v2.1.0+incompatible
 	github.com/sevlyar/go-daemon v0.1.7
 	github.com/spf13/viper v1.21.0
+	github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55
 	github.com/wenlng/go-captcha-assets v1.0.7
 	github.com/wenlng/go-captcha/v2 v2.0.5
 	golang.org/x/crypto v0.62.0
+	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
 	golang.org/x/text v0.45.0
 	gorm.io/gorm v1.31.3-0.20260914162115-b3d3bf219f02
@@ -46,7 +48,6 @@ require (
 	github.com/subosito/gotenv v1.6.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/image v0.49.0 // indirect
-	golang.org/x/sys v0.51.0 // indirect
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
 	modernc.org/libc v1.83.3 // indirect
 	modernc.org/mathutil v1.7.1 // indirect

@@ -18,7 +18,7 @@ type Database struct {
 
 // Close 关闭底层数据库连接。
 func (d *Database) Close() error {
-	if d == nil || d.Db == nil {
+	if d == nil || d.Db == nil || d.Db.Config == nil {
 		return nil
 	}
 	database, err := d.Db.DB()

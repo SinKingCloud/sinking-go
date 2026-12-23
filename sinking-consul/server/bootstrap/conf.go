@@ -12,9 +12,9 @@ import (
 	"github.com/spf13/viper"
 )
 
-func LoadConf() {
+func LoadConf() error {
 	if global.App.Config != nil {
-		return
+		return nil
 	}
 	config := viper.New()
 	config.SetDefault(constant.ServerMode, "release")
@@ -23,7 +23,7 @@ func LoadConf() {
 	config.SetConfigFile(constant.ConfFile)
 	config.SetConfigType("yaml")
 	if err := config.ReadInConfig(); err != nil && !errors.Is(err, os.ErrNotExist) {
-		panic(fmt.Errorf("读取配置文件失败: %w", err))
+		return fmt.Errorf("读取配置文件失败: %w", err)
 	}
 	config.AutomaticEnv()
 	config.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
@@ -42,4 +42,5 @@ func LoadConf() {
 		_ = config.BindEnv(key)
 	}
 	global.App.SetConfig(config)
+	return nil
 }

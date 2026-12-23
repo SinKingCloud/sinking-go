@@ -59,7 +59,9 @@ func (s *Server) pwd() error {
 }
 
 func (s *Server) updateAccount(account string, password string) error {
-	bootstrap.LoadConf()
+	if err := bootstrap.LoadConf(); err != nil {
+		return err
+	}
 	config := setting.NewService(global.App.Config)
 	return auth.NewService(config, nil).UpdateAccount(account, password)
 }

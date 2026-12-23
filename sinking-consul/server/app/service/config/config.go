@@ -37,13 +37,15 @@ type service struct {
 }
 
 // NewService 创建配置服务
-func NewService(repository config.Interface, cache cache.Interface) Service {
+func NewService(repository config.Interface, cache cache.Interface) (Service, error) {
 	s := &service{
 		repository:            repository,
 		cache:                 cache,
 		configPool:            make(map[string]map[string]*model.Config),
 		configLastOperateTime: make(map[string]int64),
 	}
-	s.initialize()
-	return s
+	if err := s.initialize(); err != nil {
+		return nil, err
+	}
+	return s, nil
 }

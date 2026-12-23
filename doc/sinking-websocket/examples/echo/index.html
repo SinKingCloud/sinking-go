@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebSocket 回显</title>
+<style>
+  body { max-width: 42rem; margin: 4rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui; }
+  input, button { font: inherit; padding: .4rem .7rem; }
+  form { display: flex; gap: .5rem; }
+  input { flex: 1; min-width: 0; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<h1>WebSocket 回显</h1>
+<p id="state" role="status">连接中…</p>
+<form>
+  <input id="text" aria-label="消息内容" value="你好，WebSocket" required>
+  <button disabled>发送</button>
+</form>
+<pre aria-live="polite"></pre>
+<script>
+  const socket = new WebSocket("ws://" + location.host + "/ws");
+  const state = document.querySelector("#state");
+  const button = document.querySelector("button");
+  const log = document.querySelector("pre");
+  socket.onopen = () => {
+    state.textContent = "已连接，输入消息后回车";
+    button.disabled = false;
+  };
+  document.querySelector("form").onsubmit = event => {
+    event.preventDefault();
+    const text = document.querySelector("#text").value;
+    socket.send(text);
+    log.textContent += "发送  " + text + "\n";
+  };
+  socket.onmessage = event => { log.textContent += "收到  " + event.data + "\n"; };
+  socket.onclose = event => {
+    state.textContent = "已断开，关闭码 " + event.code + "。刷新页面重新连接。";
+    button.disabled = true;
+  };
+</script>
+</html>

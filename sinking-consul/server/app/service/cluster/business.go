@@ -42,9 +42,9 @@ func (s *service) MarkOfflineBefore(cutoff int64) {
 }
 
 // initialize 初始化服务
-func (s *service) initialize() {
+func (s *service) initialize() error {
 	if s.setting == nil || s.repository == nil {
-		return
+		return nil
 	}
 	list := s.setting.GetStringSlice(constant.ClusterNodes)
 	if str := s.setting.GetString(constant.ClusterNodes); str != "" {
@@ -64,18 +64,19 @@ func (s *service) initialize() {
 	// 移除配置中不再使用的旧地址，保留其余成员的创建时间。
 	all, err := s.repository.SelectAll()
 	if err != nil {
-		panic(fmt.Errorf("读取集群信息失败: %w", err))
+		return fmt.Errorf("读取集群信息失败: %w", err)
 	}
 	for _, data := range all {
 		if _, ok := s.clusterPool.Load(data.Address); !ok {
 			if err := s.repository.DeleteByAddress(data.Address); err != nil {
-				panic(fmt.Errorf("清理失效集群地址失败: %w", err))
+				return fmt.Errorf("清理失效集群地址失败: %w", err)
 			}
 		}
 	}
 	if err := s.Save(); err != nil {
-		panic(fmt.Errorf("初始化集群失败: %w", err))
+		return fmt.Errorf("初始化集群失败: %w", err)
 	}
+	return nil
 }
 
 // GetLocalAddr 获取本机地址

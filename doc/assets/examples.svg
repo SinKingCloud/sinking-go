@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="135" height="22" viewBox="0 0 135 22" role="img" aria-label="Examples Runnable">
+  <title>Examples Runnable</title>
+  <rect width="135" height="22" rx="4" fill="#5d53a6"/>
+  <path fill="#293647" d="M4 0H70v22H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4Z"/>
+  <g text-anchor="middle" font-family="Verdana,Arial,sans-serif" font-size="11" fill="#fff">
+    <text x="35.0" y="15">Examples</text>
+    <text x="102.5" y="15">Runnable</text>
+  </g>
+</svg>

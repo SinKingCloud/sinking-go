@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 324" width="1280" height="324" role="img" aria-labelledby="title desc">
+  <title id="title">Sinking-Go</title>
+  <desc id="desc">Four Go projects for HTTP, WebSocket, service discovery and administration</desc>
+  <defs>
+    <linearGradient id="base" x1="0" x2="1" y1="0" y2=".8">
+      <stop stop-color="#08162c"/><stop offset=".56" stop-color="#0c2546"/><stop offset="1" stop-color="#071631"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#146cd1" stop-opacity=".65"/><stop offset="1" stop-color="#125eae" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ice" x1="0" x2="1" y1="0" y2=".7">
+      <stop stop-color="#e4ffff"/><stop offset=".45" stop-color="#9df9ff"/><stop offset="1" stop-color="#32d6ef"/>
+    </linearGradient>
+    <linearGradient id="ocean">
+      <stop stop-color="#2077ed"/><stop offset=".49" stop-color="#31d4fc"/><stop offset=".51" stop-color="#168bd2"/><stop offset="1" stop-color="#0754c7"/>
+    </linearGradient>
+    <linearGradient id="blue" x1=".12" y1="0" x2=".83" y2="1">
+      <stop stop-color="#1355b5"/><stop offset="1" stop-color="#112b75"/>
+    </linearGradient>
+    <pattern id="grid" width="64" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 0 64 32M0 32 64 0" fill="none" stroke="#488bcd" stroke-width=".75" opacity=".32"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".45" stop-color="white"/></linearGradient>
+    <mask id="grad"><path d="M490 0h790v324H490z" fill="url(#fade)"/></mask>
+    <clipPath id="edge"><rect width="1280" height="324" rx="22"/></clipPath>
+    <path id="plate" d="M-122-8 -18-60Q0-69 18-60L122-8Q138 0 122 8L18 60Q0 69-18 60L-122 8Q-138 0-122-8Z"/>
+    <path id="side" d="M-130 0Q-130 5-122 9L-18 61Q0 70 18 61L122 9Q130 5 130 0V14Q130 19 122 23L18 75Q0 84-18 75L-122 23Q-130 19-130 14Z"/>
+    <g id="layer" stroke="#3e98ff" stroke-width="1.8" stroke-linejoin="round">
+      <use xlink:href="#side" fill="#12357f"/>
+      <use xlink:href="#plate" fill="url(#blue)"/>
+      <path d="M-103 23l24 12m8 4 10 5" stroke="#5bd6ff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M62 43l9-4.5m8-4L88 30" stroke="#6a9bff" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="node">
+      <circle r="10" fill="#32d7ff" opacity=".14"/><circle r="4" fill="#8cf6ff"/>
+    </g>
+  </defs>
+  <g clip-path="url(#edge)">
+    <rect width="1280" height="324" fill="url(#base)"/>
+    <ellipse cx="963" cy="158" rx="388" ry="239" fill="url(#halo)"/>
+    <path d="M490 0h790v324H490z" fill="url(#grid)" mask="url(#grad)"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M954 194 642 38h-62M976 200l314-157M965 200 663 351M965 200l302 151" stroke="#418bdc" stroke-width="1.8"/>
+      <path d="M920 165 788 99l-50 25-88-44h-63M1064 168l80-40v-24l92-46h60M910 194l-136 68-58-29h-62M1065 204l98 49 73-36h64" stroke="#46c2ff" stroke-width="2.3"/>
+      <path d="M915 177 788 113l-50 25-88-44h-40M1088 170l71-35v-24l78-39h60M919 205l-145 73-62-31h-31M1053 212l110 55 70-35h72" stroke="#498aec" stroke-width="1.5"/>
+    </g>
+    <use xlink:href="#node" x="587" y="80"/><use xlink:href="#node" x="738" y="124"/>
+    <use xlink:href="#node" x="654" y="233"/><use xlink:href="#node" x="774" y="262"/>
+    <use xlink:href="#node" x="1144" y="128"/><use xlink:href="#node" x="1236" y="58"/>
+    <use xlink:href="#node" x="1163" y="253"/><use xlink:href="#node" x="1236" y="217"/>
+    <g transform="translate(964 100)">
+      <use xlink:href="#plate" y="152" fill="#071c50" opacity=".6"/>
+      <use xlink:href="#layer" y="120"/>
+      <use xlink:href="#layer" y="80"/>
+      <use xlink:href="#layer" y="40"/>
+      <use xlink:href="#side" fill="url(#ocean)" stroke="#50dfff" stroke-width="2"/>
+      <use xlink:href="#plate" fill="url(#ice)" stroke="#dbffff" stroke-width="2"/>
+      <g transform="matrix(1 .5 -1 .5 0 0)" fill="#083678">
+        <path d="M-36-20Q-36-41-15-41H36L23-23H-13Q-19-23-19-17T-13-11H6L-7 6H-14Q-36 6-36-15Z"/>
+        <path transform="rotate(180)" d="M-36-20Q-36-41-15-41H36L23-23H-13Q-19-23-19-17T-13-11H6L-7 6H-14Q-36 6-36-15Z"/>
+      </g>
+    </g>
+    <g font-family="Inter, Helvetica Neue, Helvetica, Arial, sans-serif">
+      <text x="80" y="87" fill="#87c4ed" font-size="16" font-weight="600" letter-spacing="4.2">SINKINGCLOUD</text>
+      <text x="74" y="187" fill="#f4faff" font-size="96" font-weight="bold" letter-spacing="-4">Sinking-Go</text>
+      <g font-size="24" font-weight="500" fill="#c3daef">
+        <text x="80" y="244">Web</text>
+        <text x="169" y="244">WebSocket</text>
+        <text x="336" y="244">Consul</text>
+        <text x="456" y="244">Admin</text>
+      </g>
+      <g fill="#4fe1ea"><circle cx="150" cy="236" r="3"/><circle cx="316" cy="236" r="3"/><circle cx="435" cy="236" r="3"/></g>
+    </g>
+  </g>
+</svg>

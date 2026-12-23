@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"errors"
 	"os"
 	"strings"
 
@@ -13,16 +14,16 @@ import (
 )
 
 // LoadDatabase 初始化数据库
-func LoadDatabase() {
+func LoadDatabase() error {
 	if global.App.Database != nil {
-		return
+		return nil
 	}
 	if err := os.MkdirAll(constant.ServerDataPath, 0755); err != nil {
-		panic(err)
+		return err
 	}
 	db := database.NewSqlite(constant.DBFile)
 	if db.DbError != nil {
-		panic(db.DbError)
+		return errors.Join(db.DbError, db.Close())
 	}
 	// 仅补齐缺失的表和索引，保留已有数据。
 	err := db.Transaction(func(tx *gorm.DB) error {
@@ -36,8 +37,8 @@ func LoadDatabase() {
 		return nil
 	})
 	if err != nil {
-		_ = db.Close()
-		panic(err)
+		return errors.Join(err, db.Close())
 	}
 	global.App.SetDataBase(db)
+	return nil
 }
