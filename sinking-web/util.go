@@ -102,7 +102,7 @@ func (c *Context) WebSocketProxy(uri string, logger *log.Logger, filter func(r *
 			err = errors.New("url.Parse error")
 			return
 		}
-		host, port, e := net.SplitHostPort(u.Host)
+		host, _, e := net.SplitHostPort(u.Host)
 		if e != nil {
 			err = errors.New("host and port must be valid")
 			return
@@ -136,6 +136,9 @@ func (c *Context) WebSocketProxy(uri string, logger *log.Logger, filter func(r *
 		req := c.Request.Clone(context.TODO())
 		req.URL.Path, req.URL.RawPath, req.RequestURI = u.Path, u.Path, u.Path
 		req.Host = host
+		if strings.Contains(host, ":") {
+			req.Host = u.Host
+		}
 		if filter != nil {
 			filter(req, c.Writer)
 		}
@@ -150,9 +153,9 @@ func (c *Context) WebSocketProxy(uri string, logger *log.Logger, filter func(r *
 		var remoteConn net.Conn
 		switch u.Scheme {
 		case "ws":
-			remoteConn, e = dialer.Dial("tcp", fmt.Sprintf("%s:%s", host, port))
+			remoteConn, e = dialer.Dial("tcp", u.Host)
 		case "wss":
-			remoteConn, e = tls.DialWithDialer(dialer, "tcp", fmt.Sprintf("%s:%s", host, port), &tls.Config{InsecureSkipVerify: true})
+			remoteConn, e = tls.DialWithDialer(dialer, "tcp", u.Host, &tls.Config{InsecureSkipVerify: true})
 		}
 		if e != nil {
 			_, _ = conn.Write([]byte(e.Error()))
