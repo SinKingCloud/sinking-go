@@ -20,7 +20,7 @@ Sinking-Admin 把用户中心、管理后台、支付、文件、实时消息和
 | 查找接口路径、字段与处理函数 | [HTTP 路由索引](routes.md) | 从完整路径直接跳到对应控制器 |
 | 配置权限、任务和支付 | [业务操作示例](workflows.md) | 创建只读控件、运行一次测试任务，核对支付回调 |
 | 上传和预览文件 | [本地存储示例](workflows.md#创建本地存储通道和上传场景) | 创建通道和场景，验证普通上传、分片续传与[多实例共享](operations.md#多实例共享本地文件) |
-| 连接 MySQL 主从和 Redis Cluster | [节点配置示例](operations.md#mysql-和-redis-节点配置) | 核对地址列表、端口覆盖、读写分离和 Redis 库号 |
+| 连接 MySQL 主从和 Redis | [节点配置示例](operations.md#mysql-和-redis-节点配置) | 核对主从地址、公共端口和 Redis 库号 |
 | 查配置、平滑重启、核对多个实例 | [运行与排障](operations.md) | 检查端口、实例心跳、消息处理和任务日志 |
 | 修改代码、定位表和服务 | [单体结构与数据表](architecture.md) | 沿一条请求找到 HTTP、Service、Repository 和表定义 |
 | 复用项目内工具 | [工具包使用索引](util/README.md) | 查看验证、数据库、Redis、队列、存储、支付等示例 |

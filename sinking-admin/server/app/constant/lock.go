@@ -9,7 +9,7 @@ const (
 	LockTimeRole = 1 * 60 * 1000 //角色业务并发锁最大时间
 
 	LockPermissionRegister     = "LockPermissionRegister" //后台权限注册锁
-	LockTimePermissionRegister = 5 * 1000                 //后台权限注册锁续期时长
+	LockTimePermissionRegister = 60 * 1000                //后台权限注册锁最大时间
 
 	LockMenuOperate     = "LockMenuOperate" //菜单操作并发锁
 	LockTimeMenuOperate = 1 * 60 * 1000     //菜单操作并发锁最大时间
@@ -35,8 +35,8 @@ const (
 	LockOrderCleanExpiredUnPay     = "OrderCleanExpiredUnPay" //清理过期未支付订单锁
 	LockTimeOrderCleanExpiredUnPay = 10 * 60 * 1000           //清理过期未支付订单锁最大时间
 
-	LockTask     = "LockTask_" // 任务执行并发锁
-	LockTimeTask = 30 * 1000   // 任务执行并发锁最大时间
+	LockTask     = "LockTask_"    // 任务执行并发锁
+	LockTimeTask = 60 * 60 * 1000 // 任务执行并发锁最大时间
 
 	LockTaskDispatch     = "LockTaskDispatch_" // 任务派发并发锁
 	LockTimeTaskDispatch = 60 * 1000           // 任务派发并发锁最大时间

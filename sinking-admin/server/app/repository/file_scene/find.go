@@ -5,6 +5,7 @@ import (
 	"server/app/model"
 
 	"gorm.io/gorm"
+	"gorm.io/plugin/dbresolver"
 )
 
 // FindById 根据ID查询记录
@@ -26,7 +27,7 @@ func (r *Repository) FindById(id int64) (*model.FileScene, error) {
 // ExistsByChannelId 判断channelId是否被使用
 func (r *Repository) ExistsByChannelId(channelId int64) (bool, error) {
 	var data *model.FileScene
-	err := r.Database.Db.
+	err := r.Database.Db.Clauses(dbresolver.Write).
 		Model(&model.FileScene{}).
 		Select("id").
 		Where("channel_id = ?", channelId).

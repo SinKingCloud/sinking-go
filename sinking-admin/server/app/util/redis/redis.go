@@ -2,11 +2,7 @@ package redis
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"server/app/util/str"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -15,32 +11,23 @@ import (
 
 type Client struct {
 	client redis.UniversalClient
-	db     int64
-	locks  sync.Map
 }
 
-// NewClient 单地址连接 Redis，多个地址作为 Redis Cluster 的种子节点。
+// NewClient 实例化redis
 func NewClient(host string, port string, pwd string, db int64) (*Client, error) {
-	addrs := str.NewStrTool().HostPorts(strings.Split(host, ","), port)
-	if len(addrs) == 0 {
-		return nil, errors.New("Redis地址不能为空")
-	}
-	if len(addrs) > 1 && db != 0 {
-		return nil, errors.New("Redis Cluster 仅支持 DB 0")
-	}
+	address := fmt.Sprintf("%v:%v", host, port)
 	opt := &redis.UniversalOptions{
-		Addrs:                 addrs,
-		Password:              pwd,
-		DB:                    int(db),
-		PoolSize:              100,
-		MinIdleConns:          10,
-		MaxIdleConns:          50,
-		ConnMaxLifetime:       5 * time.Minute,
-		ConnMaxIdleTime:       1 * time.Minute,
-		MaxRetries:            3,
-		ReadTimeout:           2 * time.Second,
-		WriteTimeout:          2 * time.Second,
-		ContextTimeoutEnabled: true,
+		Addrs:           []string{address},
+		Password:        pwd,
+		DB:              int(db),
+		PoolSize:        100,
+		MinIdleConns:    10,
+		MaxIdleConns:    50,
+		ConnMaxLifetime: 5 * time.Minute,
+		ConnMaxIdleTime: 1 * time.Minute,
+		MaxRetries:      3,
+		ReadTimeout:     2 * time.Second,
+		WriteTimeout:    2 * time.Second,
 		MaintNotificationsConfig: &maintnotifications.Config{
 			Mode: maintnotifications.ModeDisabled,
 		},
@@ -50,9 +37,9 @@ func NewClient(host string, port string, pwd string, db int64) (*Client, error) 
 	_, err := client.Ping(ctx).Result()
 	if err != nil {
 		_ = client.Close()
-		return nil, fmt.Errorf("Redis连接失败: %w", err)
+		return nil, fmt.Errorf("Redis连接失败: %v", err)
 	}
-	return &Client{client: client, db: db}, nil
+	return &Client{client: client}, nil
 }
 
 // Get 获取缓存
@@ -88,6 +75,29 @@ func (c *Client) SetExpire(key string, ttl int64) bool {
 	return result
 }
 
+// Lock 上锁
+func (c *Client) Lock(key string, ttl int64) bool {
+	ctx := context.Background()
+	expiration := time.Duration(ttl) * time.Millisecond
+	result := c.client.SetNX(ctx, key, 1, expiration).Val()
+	return result
+}
+
+// UnLock 解锁
+func (c *Client) UnLock(keys ...string) bool {
+	return c.Delete(keys...)
+}
+
+// IsLock 是否lock状态
+func (c *Client) IsLock(key string) bool {
+	ctx := context.Background()
+	reply, err := c.client.Get(ctx, key).Int()
+	if err == nil && reply == 1 {
+		return true
+	}
+	return false
+}
+
 // Remember 获取缓存,不存在则设置
 func (c *Client) Remember(key string, fun func() string, ttl int64) string {
 	value, exists := c.Get(key)
@@ -111,30 +121,15 @@ func (c *Client) Delete(keys ...string) bool {
 		if end > total {
 			end = total
 		}
-		if cluster, ok := c.client.(*redis.ClusterClient); ok && end-i > 1 {
-			// 不同槽位的键不能一起 DEL，管道按节点批量发送单键命令。
-			_, err := cluster.Pipelined(ctx, func(pipe redis.Pipeliner) error {
-				for _, key := range keys[i:end] {
-					pipe.Del(ctx, key)
-				}
-				return nil
-			})
-			if err != nil {
-				return false
-			}
-		} else if err := c.client.Del(ctx, keys[i:end]...).Err(); err != nil {
+		if err := c.client.Del(ctx, keys[i:end]...).Err(); err != nil {
 			return false
 		}
 	}
 	return true
 }
 
-// Close 释放当前客户端的锁并关闭连接
+// Close 关闭连接
 func (c *Client) Close() error {
-	c.locks.Range(func(key, _ any) bool {
-		c.UnLock(key.(string))
-		return true
-	})
 	return c.client.Close()
 }
 
@@ -156,11 +151,6 @@ func (c *Client) Dec(key string) int {
 		return 0
 	}
 	return int(reply)
-}
-
-// GetDb 获取 Redis 数据库编号，集群固定为 0。
-func (c *Client) GetDb() int64 {
-	return c.db
 }
 
 // GetClient 获取底层Redis客户端

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // UpdateById 根据 id 更新
@@ -50,9 +51,12 @@ func (r *Repository) UpdateById(id int64, data *UpdateOrder, tx ...*gorm.DB) err
 	if result.Error != nil {
 		return result.Error
 	}
-	// 回调读取订单后，清理任务可能已经删除该行，此时不能继续写入日志或入账。
+	// MySQL 更新值未变化时也返回 0，复查订单是否已被清理。
 	if result.RowsAffected == 0 {
-		return gorm.ErrRecordNotFound
+		return db.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Select("id").
+			Where("id = ?", id).
+			Take(&model.PayOrder{}).Error
 	}
 	return nil
 }

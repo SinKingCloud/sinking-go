@@ -1,158 +1,336 @@
 package queue
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
-	"log"
 	"sync"
 	"sync/atomic"
+
+	"server/global"
 )
 
-type client[T any] struct {
-	queue    Queue
-	name     string
-	consumer atomic.Value
-	ready    chan struct{}
-	done     <-chan struct{}
-	once     sync.Once
+type consumeTask struct {
+	mqMsg MqMsg
 }
 
+// UnicastClient 单播消息队列客户端（泛型版）
 type UnicastClient[T any] struct {
-	*client[T]
+	stopOnce            sync.Once
+	workers             sync.WaitGroup
+	mu                  sync.RWMutex
+	topic               Queue
+	name                string
+	consumer            atomic.Value
+	consumerReady       chan struct{}
+	consumerReadyClosed atomic.Bool
+	taskChan            chan *consumeTask
 }
 
-type BroadcastClient[T any] struct {
-	*client[T]
-}
-
-// SetConsumer 注入业务处理器，支持先初始化队列再初始化服务。
-func (c *client[T]) SetConsumer(consumer func(T) error) {
-	if consumer != nil {
-		c.consumer.Store(consumer)
-		c.once.Do(func() { close(c.ready) })
-	}
-}
-
-func (c *client[T]) consume(msg MqMsg) bool {
-	// 已绑定的消费者要处理完停机前领取的消息，未绑定时允许退出。
-	select {
-	case <-c.done:
-	case <-c.ready:
-	}
-	consumer, ok := c.consumer.Load().(func(T) error)
-	if !ok {
-		return false
-	}
-	var param T
-	if err := json.Unmarshal([]byte(msg.Body), &param); err != nil {
-		log.Println(msg.Topic, "解析队列消息失败", err)
-		return false
-	}
-	if err := consumer(param); err != nil {
-		if !errors.Is(err, context.Canceled) {
-			log.Println(msg.Topic, "处理队列消息失败", err)
+// Try 错误捕获实现
+func (l *UnicastClient[T]) Try(fun func(), handler func(interface{})) {
+	defer func() {
+		if err := recover(); err != nil {
+			handler(err)
 		}
+	}()
+	fun()
+}
+
+// SendUnicastTask 发送单播任务（自动序列化）。
+func (l *UnicastClient[T]) SendUnicastTask(param T) error {
+	if l == nil || l.topic == nil {
+		return errors.New("队列未初始化")
+	}
+	marshal, e := json.Marshal(param)
+	if e != nil {
+		return e
+	}
+	_, e = l.topic.SendUnicast(l.name, string(marshal))
+	return e
+}
+
+// SetConsumer 设置队列消费处理器，支持队列先初始化、服务后注入消费逻辑。
+func (l *UnicastClient[T]) SetConsumer(consumerFunc func(param T) error) {
+	if consumerFunc == nil {
+		return
+	}
+	l.consumer.Store(consumerFunc)
+	if l.consumerReady != nil && l.consumerReadyClosed.CompareAndSwap(false, true) {
+		close(l.consumerReady)
+	}
+}
+
+// waitConsumer 等待业务消费处理器完成绑定。
+func (l *UnicastClient[T]) waitConsumer() bool {
+	if l.consumerReady != nil {
+		<-l.consumerReady
+	}
+	return l.consumer.Load() != nil
+}
+
+// consume 等待消费处理器绑定，并确认消息已进入本地消费队列。
+func (l *UnicastClient[T]) consume(mqMsg MqMsg) bool {
+	if !l.waitConsumer() {
 		return false
 	}
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	if l.taskChan == nil {
+		return false
+	}
+	l.taskChan <- &consumeTask{mqMsg: mqMsg}
 	return true
 }
 
-// Stop 停止客户端
-func (c *client[T]) Stop() error {
-	// Redis 由关闭信号唤醒未绑定的消费者，未处理的消息留在流中等待接管。
-	if c.done == nil {
-		c.once.Do(func() { close(c.ready) })
-	}
-	c.queue.Close()
+// Stop 先停止订阅，再排空本地队列，等待业务处理结束。
+func (l *UnicastClient[T]) Stop() error {
+	l.stopOnce.Do(func() {
+		if l.consumerReady != nil && l.consumerReadyClosed.CompareAndSwap(false, true) {
+			close(l.consumerReady)
+		}
+		if l.topic != nil {
+			l.topic.Close()
+		}
+		l.mu.Lock()
+		if l.taskChan != nil {
+			close(l.taskChan)
+			l.taskChan = nil
+		}
+		l.mu.Unlock()
+		l.workers.Wait()
+	})
 	return nil
 }
 
-// Done 停止领取新消息时通知等待中的消费者。
-func (c *UnicastClient[T]) Done() <-chan struct{} {
-	return c.done
+// RegisterUnicast 注册单播消息队列实例
+func RegisterUnicast[T any](client Queue, topicName string, producerThreadNum int, consumerThreadNum int, consumerFunc func(param T) error) (*UnicastClient[T], error) {
+	if client == nil {
+		return nil, errors.New("队列客户端不能为空")
+	}
+	if topicName == "" {
+		return nil, errors.New("队列名称不能为空")
+	}
+	if producerThreadNum <= 0 {
+		return nil, errors.New("发送者协程数量必须大于0")
+	}
+	if consumerThreadNum <= 0 {
+		return nil, errors.New("消费者协程数量必须大于0")
+	}
+
+	ins := &UnicastClient[T]{
+		topic:         client,
+		name:          topicName,
+		consumerReady: make(chan struct{}),
+		taskChan:      make(chan *consumeTask, consumerThreadNum*100),
+	}
+	if consumerFunc != nil {
+		ins.SetConsumer(consumerFunc)
+	}
+
+	// 预创建 worker pool，消费时自动反序列化
+	tasks := ins.taskChan
+	for i := 0; i < consumerThreadNum; i++ {
+		ins.workers.Go(func() {
+			for task := range tasks {
+				ins.Try(func() {
+					var param T
+					if err := json.Unmarshal([]byte(task.mqMsg.Body), &param); err == nil {
+						if value := ins.consumer.Load(); value != nil {
+							_ = value.(func(T) error)(param)
+						}
+					}
+				}, func(e interface{}) {})
+			}
+		})
+	}
+
+	// 监听单播消息
+	err := client.ListenReceiveUnicast(topicName, func(mqMsg MqMsg) bool {
+		return ins.consume(mqMsg)
+	})
+	if err != nil {
+		_ = ins.Stop()
+		return nil, errors.New("启动" + topicName + "单播消费实例失败: " + err.Error())
+	}
+
+	return ins, nil
 }
 
-// SendUnicastTask 发送单播消息
-func (c *UnicastClient[T]) SendUnicastTask(param T) error {
-	if c == nil || c.client == nil {
+// BroadcastClient 广播消息队列客户端（泛型版）
+type BroadcastClient[T any] struct {
+	stopOnce            sync.Once
+	workers             sync.WaitGroup
+	mu                  sync.RWMutex
+	topic               Queue
+	name                string
+	consumer            atomic.Value
+	consumerReady       chan struct{}
+	consumerReadyClosed atomic.Bool
+	taskChan            chan *consumeTask
+}
+
+// Try 错误捕获实现
+func (l *BroadcastClient[T]) Try(fun func(), handler func(interface{})) {
+	defer func() {
+		if err := recover(); err != nil {
+			handler(err)
+		}
+	}()
+	fun()
+}
+
+// SendBroadcastTask 发送广播任务（自动序列化）。
+func (l *BroadcastClient[T]) SendBroadcastTask(param T) error {
+	if l == nil || l.topic == nil {
 		return errors.New("队列未初始化")
 	}
-	body, err := json.Marshal(param)
-	if err != nil {
-		return err
+	marshal, e := json.Marshal(param)
+	if e != nil {
+		return e
 	}
-	_, err = c.queue.SendUnicast(c.name, string(body))
-	return err
+	_, e = l.topic.SendBroadcast(l.name, string(marshal))
+	return e
 }
 
-// SendBroadcastTask 发送广播消息
-func (c *BroadcastClient[T]) SendBroadcastTask(param T) error {
-	if c == nil || c.client == nil {
-		return errors.New("队列未初始化")
+// SetConsumer 设置队列消费处理器，支持队列先初始化、服务后注入消费逻辑。
+func (l *BroadcastClient[T]) SetConsumer(consumerFunc func(param T) error) {
+	if consumerFunc == nil {
+		return
 	}
-	body, err := json.Marshal(param)
-	if err != nil {
-		return err
+	l.consumer.Store(consumerFunc)
+	if l.consumerReady != nil && l.consumerReadyClosed.CompareAndSwap(false, true) {
+		close(l.consumerReady)
 	}
-	_, err = c.queue.SendBroadcast(c.name, string(body))
-	return err
 }
 
-func newClient[T any](queue Queue, name string, producerThreadNum int, consumerThreadNum int, consumer func(T) error) (*client[T], error) {
-	if queue == nil || name == "" || producerThreadNum < 1 || consumerThreadNum < 1 {
-		return nil, errors.New("队列初始化参数错误")
+// waitConsumer 等待业务消费处理器完成绑定。
+func (l *BroadcastClient[T]) waitConsumer() bool {
+	if l.consumerReady != nil {
+		<-l.consumerReady
 	}
-	c := &client[T]{queue: queue, name: name, ready: make(chan struct{})}
-	if r, ok := queue.(*RedisQueue); ok {
-		// 每个订阅独立限制并发，共享连接和关闭信号。
-		sub := *r
-		sub.workers = consumerThreadNum
-		c.queue = &sub
-		c.done = r.ctx.Done()
-	}
-	c.SetConsumer(consumer)
-	return c, nil
+	return l.consumer.Load() != nil
 }
 
-// RegisterUnicast 注册单播队列
-func RegisterUnicast[T any](queue Queue, name string, producerThreadNum int, consumerThreadNum int, consumer func(T) error) (*UnicastClient[T], error) {
-	c, err := newClient(queue, name, producerThreadNum, consumerThreadNum, consumer)
-	if err != nil {
-		return nil, err
+// consume 等待消费处理器绑定，并确认消息已进入本地消费队列。
+func (l *BroadcastClient[T]) consume(mqMsg MqMsg) bool {
+	if !l.waitConsumer() {
+		return false
 	}
-	if err = c.queue.ListenReceiveUnicast(name, c.consume); err != nil {
-		return nil, err
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	if l.taskChan == nil {
+		return false
 	}
-	return &UnicastClient[T]{c}, nil
+	l.taskChan <- &consumeTask{mqMsg: mqMsg}
+	return true
 }
 
-// RegisterBroadcast 注册广播队列
-func RegisterBroadcast[T any](queue Queue, name string, producerThreadNum int, consumerThreadNum int, consumer func(T) error) (*BroadcastClient[T], error) {
-	c, err := newClient(queue, name, producerThreadNum, consumerThreadNum, consumer)
-	if err != nil {
-		return nil, err
-	}
-	if err = c.queue.ListenReceiveBroadcast(name, c.consume); err != nil {
-		return nil, err
-	}
-	return &BroadcastClient[T]{c}, nil
+// Stop 先停止订阅，再排空本地队列，等待业务处理结束。
+func (l *BroadcastClient[T]) Stop() error {
+	l.stopOnce.Do(func() {
+		if l.consumerReady != nil && l.consumerReadyClosed.CompareAndSwap(false, true) {
+			close(l.consumerReady)
+		}
+		if l.topic != nil {
+			l.topic.Close()
+		}
+		l.mu.Lock()
+		if l.taskChan != nil {
+			close(l.taskChan)
+			l.taskChan = nil
+		}
+		l.mu.Unlock()
+		l.workers.Wait()
+	})
+	return nil
 }
 
-// RegisterRedisUnicast 注册 Redis 单播队列
-func RegisterRedisUnicast[T any](name string, producerThreadNum int, consumerThreadNum int, consumer func(T) error) (*UnicastClient[T], error) {
-	queue, err := RegisterRedisQueueClient()
-	if err != nil {
-		return nil, err
+// RegisterBroadcast 注册广播消息队列实例
+func RegisterBroadcast[T any](client Queue, topicName string, producerThreadNum int, consumerThreadNum int, consumerFunc func(param T) error) (*BroadcastClient[T], error) {
+	if client == nil {
+		return nil, errors.New("队列客户端不能为空")
 	}
-	return RegisterUnicast(queue, name, producerThreadNum, consumerThreadNum, consumer)
+	if topicName == "" {
+		return nil, errors.New("队列名称不能为空")
+	}
+	if producerThreadNum <= 0 {
+		return nil, errors.New("发送者协程数量必须大于0")
+	}
+	if consumerThreadNum <= 0 {
+		return nil, errors.New("消费者协程数量必须大于0")
+	}
+
+	ins := &BroadcastClient[T]{
+		topic:         client,
+		name:          topicName,
+		consumerReady: make(chan struct{}),
+		taskChan:      make(chan *consumeTask, consumerThreadNum*100),
+	}
+	if consumerFunc != nil {
+		ins.SetConsumer(consumerFunc)
+	}
+
+	// 预创建 worker pool，消费时自动反序列化
+	tasks := ins.taskChan
+	for i := 0; i < consumerThreadNum; i++ {
+		ins.workers.Go(func() {
+			for task := range tasks {
+				ins.Try(func() {
+					var param T
+					if err := json.Unmarshal([]byte(task.mqMsg.Body), &param); err == nil {
+						if value := ins.consumer.Load(); value != nil {
+							_ = value.(func(T) error)(param)
+						}
+					}
+				}, func(e interface{}) {})
+			}
+		})
+	}
+
+	// 监听广播消息
+	err := client.ListenReceiveBroadcast(topicName, func(mqMsg MqMsg) bool {
+		return ins.consume(mqMsg)
+	})
+	if err != nil {
+		_ = ins.Stop()
+		return nil, errors.New("启动" + topicName + "广播消费实例失败: " + err.Error())
+	}
+
+	return ins, nil
 }
 
-// RegisterRedisBroadcast 注册 Redis 广播队列
-func RegisterRedisBroadcast[T any](name string, producerThreadNum int, consumerThreadNum int, consumer func(T) error) (*BroadcastClient[T], error) {
-	queue, err := RegisterRedisQueueClient()
+// RegisterMemoryUnicast 注册内存单播消息队列实例
+func RegisterMemoryUnicast[T any](topicName string, producerThreadNum int, consumerThreadNum int, consumerFunc func(param T) error) (*UnicastClient[T], error) {
+	topic, err := RegisterMemoryQueueClient()
 	if err != nil {
-		return nil, err
+		return nil, errors.New("注册" + topicName + "单播消费实例失败")
 	}
-	return RegisterBroadcast(queue, name, producerThreadNum, consumerThreadNum, consumer)
+	return RegisterUnicast(topic, topicName, producerThreadNum, consumerThreadNum, consumerFunc)
+}
+
+// RegisterRedisUnicast 注册Redis单播消息队列实例
+func RegisterRedisUnicast[T any](topicName string, producerThreadNum int, consumerThreadNum int, consumerFunc func(param T) error) (*UnicastClient[T], error) {
+	topic, err := RegisterRedisQueueClient(global.App.Redis.GetClient())
+	if err != nil {
+		return nil, errors.New("注册" + topicName + "单播消费实例失败")
+	}
+	return RegisterUnicast(topic, topicName, producerThreadNum, consumerThreadNum, consumerFunc)
+}
+
+// RegisterMemoryBroadcast 注册内存广播消息队列实例
+func RegisterMemoryBroadcast[T any](topicName string, producerThreadNum int, consumerThreadNum int, consumerFunc func(param T) error) (*BroadcastClient[T], error) {
+	topic, err := RegisterMemoryQueueClient()
+	if err != nil {
+		return nil, errors.New("注册" + topicName + "广播消费实例失败")
+	}
+	return RegisterBroadcast(topic, topicName, producerThreadNum, consumerThreadNum, consumerFunc)
+}
+
+// RegisterRedisBroadcast 注册Redis广播消息队列实例
+func RegisterRedisBroadcast[T any](topicName string, producerThreadNum int, consumerThreadNum int, consumerFunc func(param T) error) (*BroadcastClient[T], error) {
+	topic, err := RegisterRedisQueueClient(global.App.Redis.GetClient())
+	if err != nil {
+		return nil, errors.New("注册" + topicName + "广播消费实例失败")
+	}
+	return RegisterBroadcast(topic, topicName, producerThreadNum, consumerThreadNum, consumerFunc)
 }

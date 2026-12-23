@@ -15,7 +15,7 @@ var (
 	UserLog *queue.UnicastClient[*queueUserLog.Task]
 	Message *queue.UnicastClient[*queueMessage.Task]
 	Socket  *queueSocket.Queue
-	Task    *queueTask.Queue
+	Task    *queue.UnicastClient[*queueTask.Message]
 	Log     *queue.UnicastClient[*queueLog.Message]
 	Reload  *queue.BroadcastClient[*queueReload.Message]
 )

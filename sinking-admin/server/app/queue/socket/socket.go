@@ -160,7 +160,7 @@ func (s *Queue) consumeLocalAllMessage(message *Message) error {
 
 // Register 注册消息队列
 func Register() (*Queue, error) {
-	client, err := queue.RegisterRedisQueueClient()
+	client, err := queue.RegisterRedisQueueClient(global.App.Redis.GetClient())
 	if err != nil {
 		return nil, err
 	}

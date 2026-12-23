@@ -50,7 +50,7 @@ func (d *Database) Transaction(fc func(tx *gorm.DB) error) error {
 	if d == nil || d.Db == nil {
 		return gorm.ErrInvalidDB
 	}
-	return d.Db.Clauses(dbresolver.Write).Transaction(fc)
+	return d.Db.Transaction(fc)
 }
 
 // BatchExecute	批量执行

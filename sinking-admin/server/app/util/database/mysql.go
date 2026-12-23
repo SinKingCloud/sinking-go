@@ -1,77 +1,51 @@
 package database
 
 import (
-	"database/sql"
 	"errors"
-	"server/app/util/str"
+	"fmt"
+	"strings"
 	"time"
 
-	driver "github.com/go-sql-driver/mysql"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/plugin/dbresolver"
 )
 
-// NewMysql 初始化 MySQL，支持多个主库和从库。
-func NewMysql(master, slave []string, port, user, pwd, database string) *Database {
-	tool := str.NewStrTool()
-	master = tool.HostPorts(master, port)
-	slave = tool.HostPorts(slave, port)
-	if len(master) == 0 {
-		return &Database{DbError: errors.New("MySQL主库地址不能为空")}
-	}
-
-	config := driver.NewConfig()
-	config.Net = "tcp"
-	config.User = user
-	config.Passwd = pwd
-	config.DBName = database
-	config.ParseTime = true
-	config.Loc = time.Local
-	config.ClientFoundRows = true
-	config.Timeout = 10 * time.Second
-	if err := config.Apply(driver.Charset("utf8mb4", "")); err != nil {
-		return &Database{DbError: err}
-	}
-
-	// 默认连接与读写分离插件复用第一个主库连接池。
-	var pools []*sql.DB
-	var sources, replicas []gorm.Dialector
-	for i, addr := range append(master, slave...) {
-		config.Addr = addr
-		connector, err := driver.NewConnector(config)
-		if err != nil {
-			for _, pool := range pools {
-				_ = pool.Close()
-			}
-			return &Database{DbError: err}
-		}
-		pool := sql.OpenDB(connector)
-		pool.SetMaxIdleConns(10)
-		pool.SetMaxOpenConns(50)
-		pool.SetConnMaxLifetime(10 * time.Minute)
-		pools = append(pools, pool)
-		dialect := mysql.New(mysql.Config{Conn: pool})
-		if i < len(master) {
-			sources = append(sources, dialect)
-		} else {
-			replicas = append(replicas, dialect)
+// NewMysql 实例化一个mysql连接
+func NewMysql(master []string, slave []string, port string, user string, pwd string, database string) *Database {
+	var sources []gorm.Dialector
+	for _, h := range master {
+		h = strings.ReplaceAll(h, " ", "")
+		if h != "" {
+			sources = append(sources, mysql.Open(fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local", user, pwd, h, port, database)))
 		}
 	}
-
-	db, err := gorm.Open(sources[0], &gorm.Config{Logger: newLogger()})
-	if err == nil && (len(sources) > 1 || len(replicas) > 0) {
-		err = db.Use(dbresolver.Register(dbresolver.Config{
+	var replicas []gorm.Dialector
+	for _, h := range slave {
+		h = strings.ReplaceAll(h, " ", "")
+		if h != "" {
+			replicas = append(replicas, mysql.Open(fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local", user, pwd, h, port, database)))
+		}
+	}
+	if len(sources) == 0 {
+		return &Database{DbError: errors.New("master is empty")}
+	}
+	Db, DbError := gorm.Open(sources[0], &gorm.Config{
+		Logger: newLogger(),
+	})
+	if DbError == nil && (len(sources) > 1 || len(replicas) > 0) {
+		DbError = Db.Use(dbresolver.Register(dbresolver.Config{
 			Sources:  sources,
 			Replicas: replicas,
 			Policy:   dbresolver.RandomPolicy{},
 		}))
 	}
+	sqlDB, err := Db.DB()
 	if err != nil {
-		// 初始化失败时，插件可能尚未接管全部连接池。
-		for _, pool := range pools {
-			_ = pool.Close()
-		}
+		return &Database{Db: Db, DbError: errors.New("set sql run config failed")}
 	}
-	return &Database{Db: db, DbError: err}
+	sqlDB.SetMaxIdleConns(1000)
+	sqlDB.SetMaxOpenConns(10000)
+	sqlDB.SetConnMaxLifetime(10 * time.Minute)
+	return &Database{Db: Db, DbError: DbError}
 }

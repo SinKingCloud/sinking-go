@@ -15,11 +15,11 @@
 | `SetWithExpire(key, value, ttl) bool` | 覆盖字符串并设置有效期，0 表示不过期。 |
 | `SetExpire(key, ttl) bool` | 修改已有键的有效期。非正期限会删除该键，键缺失或命令失败返回 false。 |
 | `Remember(key, fun, ttl) string` | 未命中时调用 `fun func() string`，尝试写回后返回结果。写入失败不影响返回值。 |
-| `Delete(keys ...string) bool` | 每批最多 500 个键。集群模式下通过管道发送单键删除命令。无参数或键不存在也可以返回 true。 |
+| `Delete(keys ...string) bool` | 每批最多删除 500 个键。无参数或键不存在也可以返回 true。 |
 | `Inc(key) int` / `Dec(key) int` | 返回加减后的整数，缺失时从 0 开始。错误也返回 0，新键不自动过期。 |
-| `Lock(key string, ttl int64) bool` | 有效期必须为正。仅获取成功时返回 true 并开始自动续期。 |
-| `IsLock(key string) bool` | 检查键是否存在，不能判断持有者。 |
-| `UnLock(keys ...string) bool` | 由获得锁的客户端停止续期，核对持有者并释放指定的一个或多个锁。 |
+| `Lock(key string, ttl int64) bool` | 用 `SetNX` 写入值 `1` 并设置固定有效期。键已存在或命令失败时返回 false。 |
+| `IsLock(key string) bool` | 键值能解析为整数 `1` 时返回 true。 |
+| `UnLock(keys ...string) bool` | 调用 `Delete` 删除指定的锁，不核对持有者。 |
 
 ## 示例
 
@@ -57,7 +57,7 @@ func TaskName(c cache.Interface, id int64, load func(int64) (string, error)) (st
 ## 一次性读取、去重与互斥
 
 - [滑块答案](../../../../sinking-admin/server/app/service/verify/captcha.go)和 [WebSocket 连接凭证](../../../../sinking-admin/server/app/service/socket/server.go)用 `SetWithExpire` 保存。校验时先用 `Lock` 锁定对应凭证，再调用 `Get` 和 `Delete`，返回时用 `UnLock` 释放锁。滑块用 `constant.LockVerify + cacheKey` 和 `constant.LockTimeVerify`，锁有效期为 10 秒。WebSocket 用 `constant.LockSocketToken + token` 和 `constant.LockTimeSocketToken`，锁有效期为 30 秒。完整示例见[滑块校验](../captcha/README.md)。
-- [任务消费者](../../../../sinking-admin/server/app/service/task/queue.go)执行前调用队列的 [MarkRun(runId)](../../../../sinking-admin/server/app/queue/task/task.go)。同一执行编号在一小时内重复投递时返回 `false, nil`，消费者跳过本次执行。Redis 命令失败时返回错误。
-- 锁与缓存共用键空间，请使用独立的[锁键](../../../../sinking-admin/server/app/constant/lock.go)。直接检查 `c.Lock(key, ttl)` 的返回值，成功后立即安排 `defer c.UnLock(key)`。多个锁可用同一客户端调用 `c.UnLock(keys...)` 一起释放。不要用 `Delete` 释放锁，见[单锁示例](../redis/README.md#示例)和[批量释放](../redis/README.md#批量释放)。
+- [任务调度](../../../../sinking-admin/server/app/service/task/lifecycle.go)按任务 ID、触发时刻和表达式加 60 秒的锁，投递失败时提前释放。[任务消费者](../../../../sinking-admin/server/app/service/task/queue.go)执行前按执行编号加锁，同一编号在一小时内最多执行一次。这两类去重标记由 Redis 到期清除。
+- 短时互斥使用独立的[锁键](../../../../sinking-admin/server/app/constant/lock.go)。锁的有效期应覆盖完整操作，获取成功后用 `defer c.UnLock(key)` 释放。超时后其他节点可能已获得同名锁，此时解锁会删除新锁。见[单锁示例](../redis/README.md#示例)和[批量释放](../redis/README.md#批量释放)。
 
 接口定义见 [cache.go](../../../../sinking-admin/server/app/util/cache/cache.go)。共享连接由 [bootstrap.Close](../../../../sinking-admin/server/bootstrap/bootstrap.go) 统一关闭。

@@ -11,7 +11,7 @@
 | `GetBetween(start, end) string` | 截取标记之间的内容，并改写工具中保存的字符串。缺少起始标记时仍会跳过开头的 `len(start)` 个字节，缺少结束标记时截到末尾。标记重叠或输入过短可能触发 panic。 |
 | `Show(left, right, replacement) string` | 按 rune 保留首尾，中间最多重复 4 次替换文本。单侧超长返回空串，负数可能触发 panic，首尾重叠会重复拼接。用法见 [个人信息展示](../../../../sinking-admin/server/app/http/controller/person/info.go)。 |
 | `ToMap() map[string]string` | 将当前文本解析成字符串键值对。格式错误或值类型不匹配返回 nil。 |
-| `NewStrTool().HostPorts(hosts []string, port string) []string` | 按顺序去除地址两端空白，跳过空地址，给缺少端口的节点补上公共端口。[MySQL 和 Redis](../../operations.md#mysql-和-redis-节点配置) 共用这套解析规则。 |
+| `NewStrTool().HostPorts(hosts []string, port string) []string` | 按顺序去除地址两端空白，跳过空地址，给缺少端口的节点补上公共端口。 |
 | `NewJsonTool(data).ToString()` | 用 `json.Marshal` 编码，失败返回空串。需要错误详情时直接使用标准库。 |
 | `ConvertToString(srcCode, tagCode)` | 通过 mahonia 处理编码，不返回错误。先确认支持两种编码并检查转换结果。 |
 | `ToDevice() (name, dtype string)` | 从 User-Agent 估计设备名和 `Mobile`、`Tablet`、`Desktop`、`Bot` 等分类，无法识别时均为 `Unknown`。 |

@@ -1,7 +1,6 @@
 package task
 
 import (
-	"context"
 	"errors"
 	"server/app/constant"
 	"server/app/enum/task_concurrent"
@@ -54,7 +53,7 @@ func (s *service) consumeLogMessage(message *queueLog.Message) error {
 	return s.repositoryTaskLog.Create(message.Log)
 }
 
-// consumeTaskMessage 只重试调度错误。脚本与本地方法可能产生不可撤销的操作，执行失败只记日志。
+// consumeTaskMessage 消费任务执行消息
 func (s *service) consumeTaskMessage(message *queueTask.Message) error {
 	if message == nil || message.Id <= 0 || message.RunId == "" {
 		return errors.New("任务消息不能为空")
@@ -65,7 +64,7 @@ func (s *service) consumeTaskMessage(message *queueTask.Message) error {
 	}
 	if info.Concurrent == task_concurrent.Disable {
 		key := constant.LockTask + strconv.FormatInt(info.Id, 10)
-		deadline := time.Now().Add(time.Hour)
+		deadline := time.Now().Add(time.Duration(constant.LockTimeTask) * time.Millisecond)
 		waited := false
 		for !s.cache.Lock(key, constant.LockTimeTask) {
 			waited = true
@@ -73,12 +72,15 @@ func (s *service) consumeTaskMessage(message *queueTask.Message) error {
 				s.log(info.Id, "等待任务执行超时")
 				return nil
 			}
-			select {
-			case <-s.taskQueue.Done():
-				// 仍在等锁的任务保留在 Redis Stream 中，交给其他节点接管。
-				return context.Canceled
-			case <-time.After(time.Second):
+			if s.closed.Load() {
+				// 消息进入本地队列时已确认，停机时将仍在等锁的任务重新投递。
+				if err := s.taskQueue.SendUnicastTask(message); err != nil {
+					s.log(info.Id, "停机时重新投递任务失败", err.Error())
+					return err
+				}
+				return nil
 			}
+			time.Sleep(time.Second)
 		}
 		defer s.cache.UnLock(key)
 		if waited {
@@ -89,16 +91,9 @@ func (s *service) consumeTaskMessage(message *queueTask.Message) error {
 			}
 		}
 	}
-	// 关闭时还没进入业务逻辑的任务留在流中，不能写入执行标记。
-	select {
-	case <-s.taskQueue.Done():
-		return context.Canceled
-	default:
-	}
 	// 同一消息被重新投递时，即使允许任务并发也不重复运行。
-	ok, err := s.taskQueue.MarkRun(message.RunId)
-	if err != nil || !ok {
-		return err
+	if !s.cache.Lock(constant.LockTaskRun+message.RunId, constant.LockTimeTaskRun) {
+		return nil
 	}
 	s.execute(info)
 	return nil

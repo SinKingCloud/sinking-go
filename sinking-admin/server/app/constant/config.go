@@ -12,7 +12,7 @@ const (
 	MysqlPwd    = "mysql.pwd"    //MySQL密码
 	MysqlName   = "mysql.name"   //MySQL数据库名
 
-	RedisHost = "redis.host" //Redis地址，多个用逗号分隔
+	RedisHost = "redis.host" //Redis地址
 	RedisPort = "redis.port" //Redis端口
 	RedisPwd  = "redis.pwd"  //Redis密码
 	RedisDb   = "redis.db"   //Redis数据库编号

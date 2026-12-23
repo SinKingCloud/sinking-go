@@ -37,7 +37,7 @@ type service struct {
 	repositoryTask    repositoryTask.Interface
 	database          *database.Database
 	cache             cache.Interface
-	taskQueue         *queueTask.Queue
+	taskQueue         *queue.UnicastClient[*queueTask.Message]
 	logQueue          *queue.UnicastClient[*queueLog.Message]
 	reloadQueue       *queue.BroadcastClient[*queueReload.Message]
 	handlerLock       sync.RWMutex
@@ -51,7 +51,7 @@ type service struct {
 }
 
 // NewService 实例化service
-func NewService(repositoryTaskLog repositoryTaskLog.Interface, repositoryTask repositoryTask.Interface, cache cache.Interface, database *database.Database, taskQueue *queueTask.Queue, reloadQueue *queue.BroadcastClient[*queueReload.Message], logQueue *queue.UnicastClient[*queueLog.Message]) Service {
+func NewService(repositoryTaskLog repositoryTaskLog.Interface, repositoryTask repositoryTask.Interface, cache cache.Interface, database *database.Database, taskQueue *queue.UnicastClient[*queueTask.Message], reloadQueue *queue.BroadcastClient[*queueReload.Message], logQueue *queue.UnicastClient[*queueLog.Message]) Service {
 	return &service{
 		repositoryTaskLog: repositoryTaskLog,
 		repositoryTask:    repositoryTask,

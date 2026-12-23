@@ -8,7 +8,7 @@
 
 [bootstrap.LoadDatabase](../../../../sinking-admin/server/bootstrap/database.go) 读取 `mysql.master`、`mysql.slave`、`mysql.port`、`mysql.user`、`mysql.pwd`、`mysql.name`。配置文件和环境变量示例见 [MySQL 和 Redis 节点配置](../../operations.md#mysql-和-redis-节点配置)。构造函数只建立连接，不会自动执行[建表脚本](../../../../sinking-admin/server/public/sql/install.sql)。
 
-`NewMysql(master, slave []string, port, user, pwd, database string) *Database` 接收主库和从库地址列表。至少配置一个可写主库，只有一个数据库时可给 `slave` 传 `nil`。各节点共用账号、密码和库名，地址自带端口时优先使用该端口。
+`NewMysql(master, slave []string, port, user, pwd, database string) *Database` 接收主库和从库地址列表。至少配置一个可写主库，只有一个数据库时可给 `slave` 传 `nil`。各节点共用端口、账号、密码和库名。主机列表里只填域名或 IP，端口统一填在 `mysql.port`。
 
 下例供独立工具连接一主两从的开发环境。连接成功后由调用方在使用结束时调用 `db.Close()`。服务内部直接复用已有实例。
 
@@ -23,7 +23,7 @@ import (
 func Open(user, password string) (*database.Database, error) {
 	db := database.NewMysql(
 		[]string{"mysql-primary"},
-		[]string{"mysql-read-1", "mysql-read-2:3307"},
+		[]string{"mysql-read-1", "mysql-read-2"},
 		"3306", user, password, "sinking_admin",
 	)
 	if db.DbError != nil {
@@ -41,10 +41,10 @@ GORM 的 `dbresolver.RandomPolicy` 在对应节点中随机选择连接。新增
 
 | 设置 | 默认行为 |
 | --- | --- |
-| 连接 | 通过 TCP 连接，拨号超时 10 秒，字符集为 `utf8mb4`。 |
+| 连接 | 通过 TCP 连接，字符集为 `utf8mb4`。 |
 | 时间 | `ParseTime=true`，按 `time.Local` 读取日期和时间。 |
-| 更新行数 | `ClientFoundRows=true`，UPDATE 的 `RowsAffected` 按匹配行计数，即使字段值未变化也可能大于 0。 |
-| 连接池 | 每个 Admin 实例为每个 MySQL 节点分别设置最多 50 个打开连接、10 个空闲连接，连接最长生命周期 10 分钟。 |
+| 更新行数 | UPDATE 的 `RowsAffected` 按实际修改的行数计数。 |
+| 连接池 | 默认连接池最多打开 10000 个连接，最多保留 1000 个空闲连接，连接最长生命周期 10 分钟。 |
 | 日志 | GORM 日志级别为 `Silent`。查询和写入后要检查 `.Error`。 |
 
 ## 分批写入示例

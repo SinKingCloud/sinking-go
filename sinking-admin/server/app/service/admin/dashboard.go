@@ -1,10 +1,14 @@
 package admin
 
 import (
+	"context"
 	"crypto/rand"
 	"log"
 	"server/global"
+	"strconv"
 	"time"
+
+	"github.com/redis/go-redis/v9"
 )
 
 const nodes = "sinking-admin:nodes"
@@ -18,9 +22,14 @@ func (s *service) Start() {
 	}
 	s.stop = make(chan struct{})
 	node := rand.Text()
+	ctx := context.Background()
+	client := global.App.Redis.GetClient()
 	heartbeat := func() {
 		now := time.Now().Unix()
-		if err := global.App.Redis.TouchMember(nodes, node, now, now-30, 0); err != nil {
+		pipe := client.TxPipeline()
+		pipe.ZRemRangeByScore(ctx, nodes, "-inf", strconv.FormatInt(now-30, 10))
+		pipe.ZAdd(ctx, nodes, redis.Z{Score: float64(now), Member: node})
+		if _, err := pipe.Exec(ctx); err != nil {
 			log.Println("更新实例心跳失败", err)
 		}
 	}
@@ -33,7 +42,7 @@ func (s *service) Start() {
 			case <-ticker.C:
 				heartbeat()
 			case <-s.stop:
-				if err := global.App.Redis.RemoveMember(nodes, node); err != nil {
+				if err := client.ZRem(ctx, nodes, node).Err(); err != nil {
 					log.Println("移除实例心跳失败", err)
 				}
 				return
@@ -58,7 +67,7 @@ func (s *service) Close() {
 
 // GetServiceCount 每个实例都运行全部模块，沿用原首页统计字段。
 func (s *service) GetServiceCount() map[string]int {
-	n := global.App.Redis.CountMembers(nodes, time.Now().Unix()-30)
+	n := int(global.App.Redis.GetClient().ZCount(context.Background(), nodes, strconv.FormatInt(time.Now().Unix()-30, 10), "+inf").Val())
 	return map[string]int{
 		"gateway": n,
 		"auth":    n,

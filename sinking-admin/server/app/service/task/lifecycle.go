@@ -2,6 +2,7 @@ package task
 
 import (
 	"errors"
+	"server/app/constant"
 	"server/app/enum/task_concurrent"
 	"server/app/enum/task_status"
 	"server/app/enum/task_type"
@@ -67,12 +68,15 @@ func (s *service) Start() error {
 	return nil
 }
 
-// Close 停止调度，已开始执行的任务由队列等待处理和确认完成。
+// Close 先停止领取任务，避免本机再次消费停机时重新投递的任务。
 func (s *service) Close() {
 	s.lifecycle.Lock()
 	defer s.lifecycle.Unlock()
 	if s.closed.Swap(true) {
 		return
+	}
+	if s.taskQueue != nil {
+		_ = s.taskQueue.Stop()
 	}
 	s.cron.Stop()
 }
@@ -121,8 +125,13 @@ func (s *service) dispatch(id int64, spec string, at time.Time) {
 		return
 	}
 	runId := strconv.FormatInt(id, 10) + ":" + strconv.FormatInt(at.Unix(), 10)
-	message := &queueTask.Message{Id: id, Spec: spec, RunId: runId}
-	if err := s.taskQueue.Dispatch(message); err != nil {
+	lockKey := constant.LockTaskDispatch + runId + ":" + spec
+	if !s.cache.Lock(lockKey, constant.LockTimeTaskDispatch) {
+		return
+	}
+	// 投递成功后由锁自然过期，避免其他节点重复投递。
+	if err := s.taskQueue.SendUnicastTask(&queueTask.Message{Id: id, Spec: spec, RunId: runId}); err != nil {
+		s.cache.UnLock(lockKey)
 		s.log(id, "投递任务失败", err.Error())
 	}
 }
