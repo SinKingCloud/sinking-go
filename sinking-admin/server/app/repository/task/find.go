@@ -5,12 +5,13 @@ import (
 	"server/app/model"
 
 	"gorm.io/gorm"
+	"gorm.io/plugin/dbresolver"
 )
 
 // FindById 根据ID查询
 func (r *Repository) FindById(id int64) (*model.Task, error) {
 	var data *model.Task
-	err := r.Database.Db.
+	err := r.Database.Db.Clauses(dbresolver.Write).
 		Model(&model.Task{}).
 		Where("id = ?", id).
 		First(&data).Error

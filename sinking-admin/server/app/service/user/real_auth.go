@@ -115,11 +115,10 @@ func (s *service) InitRealAuth(userId int64, authType int, cardName, cardNo, com
 		return "", "", errors.New("配置服务未初始化")
 	}
 	lockKey := constant.LockRealAuth + strconv.FormatInt(userId, 10)
-	unlock, ok := s.cache.Lock(lockKey, constant.LockTimeRealAuth)
-	if !ok {
+	if !s.cache.Lock(lockKey, constant.LockTimeRealAuth) {
 		return "", "", errors.New("系统繁忙,请稍候重试")
 	}
-	defer unlock()
+	defer s.cache.UnLock(lockKey)
 	authInfo, err := s.repositoryUserRealAuth.FindOrCreateByUserId(userId)
 	if err != nil {
 		return "", "", errors.Join(errors.New("获取实名信息失败"), err)
@@ -214,11 +213,10 @@ func (s *service) VerifyRealAuth(certifyId string) (*RealAuthInfo, *aliyun.FaceQ
 	}
 	userId := process.UserId
 	lockKey := constant.LockRealAuth + strconv.FormatInt(userId, 10)
-	unlock, ok := s.cache.Lock(lockKey, constant.LockTimeRealAuth)
-	if !ok {
+	if !s.cache.Lock(lockKey, constant.LockTimeRealAuth) {
 		return nil, nil, errors.New("系统繁忙,请稍候重试")
 	}
-	defer unlock()
+	defer s.cache.UnLock(lockKey)
 
 	userInfo, err := s.GetInfo(userId, false)
 	if err != nil {

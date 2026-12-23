@@ -137,13 +137,21 @@ func (s *service) GenConnectionToken(group string, id string) (string, error) {
 // getConnectionTokenInfo 获取token信息
 func (s *service) getConnectionTokenInfo(token string) (group string, id string, err error) {
 	key := constant.CacheNameWithSocketToken + token
-	value, ok := s.cache.Take(key)
-	if !ok || value == "" {
+	lockKey := constant.LockSocketToken + token
+	if !s.cache.Lock(lockKey, constant.LockTimeSocketToken) {
 		return "", "", errors.New("该token未授权")
 	}
-	group, id, ok = strings.Cut(value, "|")
+	defer s.cache.UnLock(lockKey)
+	value, exists := s.cache.Get(key)
+	if !exists || value == "" {
+		return "", "", errors.New("该token未授权")
+	}
+	group, id, ok := strings.Cut(value, "|")
 	if !ok || group == "" || id == "" {
 		return "", "", errors.New("该token无效")
+	}
+	if !s.cache.Delete(key) {
+		return "", "", errors.New("该token未授权")
 	}
 	return group, id, nil
 }

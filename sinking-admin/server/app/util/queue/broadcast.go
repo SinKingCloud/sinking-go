@@ -10,7 +10,7 @@ import (
 
 // SendBroadcast 向所有在线节点发送消息
 func (r *RedisQueue) SendBroadcast(topic string, body string) (mqMsg MqMsg, err error) {
-	err = r.client.Publish(r.ctx, redisPrefix(r.client)+"broadcast:"+topic, body).Err()
+	err = r.client.Publish(r.ctx, r.prefix+"broadcast:"+topic, body).Err()
 	if err != nil {
 		return mqMsg, err
 	}
@@ -27,7 +27,7 @@ func (r *RedisQueue) ListenReceiveBroadcast(topic string, receiveDo func(mqMsg M
 		r.runLock.RUnlock()
 		return err
 	}
-	sub := r.client.Subscribe(r.ctx, redisPrefix(r.client)+"broadcast:"+topic)
+	sub := r.client.Subscribe(r.ctx, r.prefix+"broadcast:"+topic)
 	// 等待 Redis 确认订阅，再允许业务发出第一条广播。
 	if _, err := sub.ReceiveTimeout(r.ctx, 5*time.Second); err != nil {
 		_ = sub.Close()

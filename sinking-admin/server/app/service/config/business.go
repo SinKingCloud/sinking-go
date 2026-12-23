@@ -167,11 +167,10 @@ func (s *service) setConfigs(target owner, data map[string]string) bool {
 	if target.cacheKey == "" || len(data) == 0 {
 		return false
 	}
-	unlock, ok := s.cache.Lock(target.lockKey, target.lockTime)
-	if !ok {
+	if !s.cache.Lock(target.lockKey, target.lockTime) {
 		return false
 	}
-	defer unlock()
+	defer s.cache.UnLock(target.lockKey)
 	switch {
 	case target.adminId > 0:
 		list := make([]*model.AdminConfig, 0, len(data))

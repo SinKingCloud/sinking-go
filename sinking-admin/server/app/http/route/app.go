@@ -32,23 +32,27 @@ import (
 	userPayOrder "server/app/http/controller/user/pay/order"
 	userSecurity "server/app/http/controller/user/security"
 	"server/app/http/middleware"
+	"server/app/service"
 	"server/app/util/context"
 	"server/public"
 
 	"github.com/SinKingCloud/sinking-go/sinking-web"
 )
 
-func loadApp(s *sinking_web.Engine) {
-	loadMiddleware(s)
-	loadSystemRoute(s)
-	loadAuthRoute(s)
-	loadAdminRoute(s)
-	loadUserRoute(s)
-	loadStorageRoute(s)
-	loadPayRoute(s)
-	loadCallbackRoute(s)
-	loadSocketRoute(s)
-	loadStaticRoute(s)
+// LoadRoutes 加载应用路由
+func (s *Server) LoadRoutes() {
+	r := s.engine
+	loadErrorHandle(r)
+	loadMiddleware(r)
+	loadSystemRoute(r)
+	loadAuthRoute(r)
+	loadAdminRoute(r)
+	loadUserRoute(r)
+	loadStorageRoute(r)
+	loadPayRoute(r)
+	loadCallbackRoute(r)
+	loadSocketRoute(r)
+	loadStaticRoute(r)
 }
 
 // loadMiddleware 中间件
@@ -79,131 +83,28 @@ func loadAuthRoute(s *sinking_web.Engine) {
 	g.ANY("/socket", context.HandleFunc(auth.Socket))   //获取socket连接信息
 }
 
-// loadAdminRoute 后台路由
+// loadAdminRoute 加载后台路由
 func loadAdminRoute(s *sinking_web.Engine) {
-	g := s.Group("/admin")
+	const prefix = "/admin"
+	g := s.Group(prefix)
 	g.Use(
 		context.HandleFunc(middleware.CheckLogin(true)),
 		context.HandleFunc(middleware.Rbac),
 	)
-	config := g.Group("/config")
-	{
-		config.ANY("/ui", context.HandleFunc(adminConfig.Ui))         //界面配置
-		config.ANY("/web", context.HandleFunc(adminConfig.Web))       //网站配置
-		config.ANY("/aliyun", context.HandleFunc(adminConfig.Aliyun)) //阿里云配置
-	}
-	cron := g.Group("/cron")
-	{
-		cron.ANY("/list", context.HandleFunc(adminCron.List))     //任务列表
-		cron.ANY("/update", context.HandleFunc(adminCron.Update)) //更新任务
-		cron.ANY("/delete", context.HandleFunc(adminCron.Delete)) //删除任务
-		cron.ANY("/create", context.HandleFunc(adminCron.Create)) //创建任务
-		cron.ANY("/info", context.HandleFunc(adminCron.Info))     //任务详情
-		cron.ANY("/run", context.HandleFunc(adminCron.Run))       //执行任务
-		cron.ANY("/log", context.HandleFunc(adminCron.Log))       //任务日志
-	}
 	dashboard := g.Group("/dashboard")
 	{
 		dashboard.ANY("/service", context.HandleFunc(adminDashboard.Service)) //服务数量
-	}
-	storageChannel := g.Group("/storage/channel")
-	{
-		storageChannel.ANY("/list", context.HandleFunc(adminStorageChannel.List))     //存储列表
-		storageChannel.ANY("/info", context.HandleFunc(adminStorageChannel.Info))     //存储详情
-		storageChannel.ANY("/create", context.HandleFunc(adminStorageChannel.Create)) //创建存储
-		storageChannel.ANY("/delete", context.HandleFunc(adminStorageChannel.Delete)) //删除存储
-		storageChannel.ANY("/update", context.HandleFunc(adminStorageChannel.Update)) //更新存储
-	}
-	storageFile := g.Group("/storage/file")
-	{
-		storageFile.ANY("/list", context.HandleFunc(adminStorageFile.List))     //文件列表
-		storageFile.ANY("/delete", context.HandleFunc(adminStorageFile.Delete)) //删除文件
-		storageFile.ANY("/update", context.HandleFunc(adminStorageFile.Update)) //修改文件
-	}
-	storageScene := g.Group("/storage/scene")
-	{
-		storageScene.ANY("/list", context.HandleFunc(adminStorageScene.List))     //场景列表
-		storageScene.ANY("/create", context.HandleFunc(adminStorageScene.Create)) //创建场景
-		storageScene.ANY("/delete", context.HandleFunc(adminStorageScene.Delete)) //删除场景
-		storageScene.ANY("/update", context.HandleFunc(adminStorageScene.Update)) //更新场景
-	}
-	master := g.Group("/master")
-	{
-		master.ANY("/role", context.HandleFunc(adminMaster.Role))       //分配角色
-		master.ANY("/list", context.HandleFunc(adminMaster.List))       //管理员列表
-		master.ANY("/create", context.HandleFunc(adminMaster.Create))   //创建管理员
-		master.ANY("/update", context.HandleFunc(adminMaster.Update))   //修改管理员
-		master.ANY("/delete", context.HandleFunc(adminMaster.Delete))   //删除管理员
-		master.ANY("/session", context.HandleFunc(adminMaster.Session)) //管理员会话列表
-		master.ANY("/log", context.HandleFunc(adminMaster.Log))         //管理员操作日志
-		master.ANY("/logout", context.HandleFunc(adminMaster.Logout))   //注销管理员会话
-	}
-	menu := g.Group("/menu")
-	{
-		menu.ANY("/list", context.HandleFunc(adminMenu.List))         //菜单列表
-		menu.ANY("/info", context.HandleFunc(adminMenu.Info))         //菜单或控件详情
-		menu.ANY("/controls", context.HandleFunc(adminMenu.Controls)) //查看页面控件列表
-		menu.ANY("/create", context.HandleFunc(adminMenu.Create))     //创建页面或控件
-		menu.ANY("/update", context.HandleFunc(adminMenu.Update))     //修改页面或控件
-		menu.ANY("/delete", context.HandleFunc(adminMenu.Delete))     //删除页面或控件
 	}
 	page := g.Group("/page")
 	{
 		page.ANY("/menu", context.HandleFunc(adminPage.Menu))       //菜单列表
 		page.ANY("/control", context.HandleFunc(adminPage.Control)) //控件列表
 	}
-	pay := g.Group("/pay")
-	{
-		pay.ANY("/config", context.HandleFunc(adminPayConfig.Pay)) //支付配置
-	}
-	payBalance := g.Group("/pay/balance")
-	{
-		payBalance.ANY("/info", context.HandleFunc(adminPayBalance.Info))       //用户余额详情
-		payBalance.ANY("/operate", context.HandleFunc(adminPayBalance.Operate)) //用户余额操作
-		payBalance.ANY("/log", context.HandleFunc(adminPayBalance.Log))         //用户余额明细
-	}
-	payChannel := g.Group("/pay/channel")
-	{
-		payChannel.ANY("/list", context.HandleFunc(adminPayChannel.List))     //支付通道列表
-		payChannel.ANY("/update", context.HandleFunc(adminPayChannel.Update)) //更新支付通道
-		payChannel.ANY("/create", context.HandleFunc(adminPayChannel.Create)) //创建支付通道
-		payChannel.ANY("/delete", context.HandleFunc(adminPayChannel.Delete)) //删除支付通道
-		payChannel.ANY("/info", context.HandleFunc(adminPayChannel.Info))     //支付通道详情
-	}
-	payLog := g.Group("/pay/log")
-	{
-		payLog.ANY("/list", context.HandleFunc(adminPayLog.List)) //订单日志列表
-		payLog.ANY("/info", context.HandleFunc(adminPayLog.Info)) //订单日志详情
-	}
-	payOrder := g.Group("/pay/order")
-	{
-		payOrder.ANY("/list", context.HandleFunc(adminPayOrder.List))       //系统订单列表
-		payOrder.ANY("/info", context.HandleFunc(adminPayOrder.Info))       //系统订单详情
-		payOrder.ANY("/deliver", context.HandleFunc(adminPayOrder.Deliver)) //系统订单发货
-		payOrder.ANY("/refound", context.HandleFunc(adminPayOrder.Refound)) //系统订单退款
-		payOrder.ANY("/clear", context.HandleFunc(adminPayOrder.Clear))     //系统订单清理
-	}
-	permission := g.Group("/permission")
-	{
-		permission.ANY("/list", context.HandleFunc(adminPermission.List))     //权限列表
-		permission.ANY("/create", context.HandleFunc(adminPermission.Create)) //创建权限
-		permission.ANY("/update", context.HandleFunc(adminPermission.Update)) //修改权限
-		permission.ANY("/delete", context.HandleFunc(adminPermission.Delete)) //删除权限
-	}
 	person := g.Group("/person")
 	{
 		person.ANY("/info", context.HandleFunc(controllerPerson.Info))     //个人信息
 		person.ANY("/log", context.HandleFunc(adminPerson.Log))            //操作日志
 		person.ANY("/update", context.HandleFunc(controllerPerson.Update)) //修改资料
-	}
-	role := g.Group("/role")
-	{
-		role.ANY("/list", context.HandleFunc(adminRole.List))     //角色列表
-		role.ANY("/info", context.HandleFunc(adminRole.Info))     //角色详情
-		role.ANY("/menu", context.HandleFunc(adminRole.Menu))     //角色菜单
-		role.ANY("/create", context.HandleFunc(adminRole.Create)) //创建角色
-		role.ANY("/update", context.HandleFunc(adminRole.Update)) //修改角色
-		role.ANY("/delete", context.HandleFunc(adminRole.Delete)) //删除角色
 	}
 	security := g.Group("/security")
 	{
@@ -215,21 +116,114 @@ func loadAdminRoute(s *sinking_web.Engine) {
 		security.ANY("/phone", context.HandleFunc(controllerPerson.Phone))       //修改手机
 		security.ANY("/account", context.HandleFunc(controllerPerson.Account))   //修改账号
 	}
-	user := g.Group("/user")
-	{
-		user.ANY("/list", context.HandleFunc(adminUser.List))               //用户列表数据
-		user.ANY("/update", context.HandleFunc(adminUser.Update))           //修改用户信息
-		user.ANY("/session", context.HandleFunc(adminUser.Session))         //用户会话列表
-		user.ANY("/logout", context.HandleFunc(adminUser.Logout))           //注销用户会话
-		user.ANY("/certificate", context.HandleFunc(adminUser.Certificate)) //用户实名信息
+
+	// 注册后台路由并收集接口权限
+	permissions := make(map[string]string)
+	ANY := func(path, name string, handler func(*context.Context)) {
+		g.ANY(path, context.HandleFunc(handler))
+		permissions[prefix+path] = name
 	}
+
+	// 系统配置与计划任务
+	{
+		ANY("/config/ui", "界面配置", adminConfig.Ui)
+		ANY("/config/web", "网站配置", adminConfig.Web)
+		ANY("/config/aliyun", "阿里云配置", adminConfig.Aliyun)
+
+		ANY("/cron/list", "任务列表", adminCron.List)
+		ANY("/cron/update", "更新任务", adminCron.Update)
+		ANY("/cron/delete", "删除任务", adminCron.Delete)
+		ANY("/cron/create", "创建任务", adminCron.Create)
+		ANY("/cron/info", "任务详情", adminCron.Info)
+		ANY("/cron/run", "执行任务", adminCron.Run)
+		ANY("/cron/log", "任务日志", adminCron.Log)
+	}
+	// 文件存储
+	{
+		ANY("/storage/channel/list", "存储列表", adminStorageChannel.List)
+		ANY("/storage/channel/info", "存储详情", adminStorageChannel.Info)
+		ANY("/storage/channel/create", "创建存储", adminStorageChannel.Create)
+		ANY("/storage/channel/delete", "删除存储", adminStorageChannel.Delete)
+		ANY("/storage/channel/update", "更新存储", adminStorageChannel.Update)
+
+		ANY("/storage/file/list", "文件列表", adminStorageFile.List)
+		ANY("/storage/file/delete", "删除文件", adminStorageFile.Delete)
+		ANY("/storage/file/update", "修改文件", adminStorageFile.Update)
+
+		ANY("/storage/scene/list", "场景列表", adminStorageScene.List)
+		ANY("/storage/scene/create", "创建场景", adminStorageScene.Create)
+		ANY("/storage/scene/delete", "删除场景", adminStorageScene.Delete)
+		ANY("/storage/scene/update", "更新场景", adminStorageScene.Update)
+	}
+	// 管理员、菜单与权限
+	{
+		ANY("/master/role", "分配角色", adminMaster.Role)
+		ANY("/master/list", "管理员列表", adminMaster.List)
+		ANY("/master/create", "创建管理员", adminMaster.Create)
+		ANY("/master/update", "修改管理员", adminMaster.Update)
+		ANY("/master/delete", "删除管理员", adminMaster.Delete)
+		ANY("/master/session", "管理员会话列表", adminMaster.Session)
+		ANY("/master/log", "管理员操作日志", adminMaster.Log)
+		ANY("/master/logout", "注销管理员会话", adminMaster.Logout)
+
+		ANY("/menu/list", "菜单列表", adminMenu.List)
+		ANY("/menu/info", "菜单或控件详情", adminMenu.Info)
+		ANY("/menu/controls", "查看页面控件列表", adminMenu.Controls)
+		ANY("/menu/create", "创建页面或控件", adminMenu.Create)
+		ANY("/menu/update", "修改页面或控件", adminMenu.Update)
+		ANY("/menu/delete", "删除页面或控件", adminMenu.Delete)
+
+		ANY("/permission/list", "权限列表", adminPermission.List)
+		ANY("/permission/create", "创建权限", adminPermission.Create)
+		ANY("/permission/update", "修改权限", adminPermission.Update)
+		ANY("/permission/delete", "删除权限", adminPermission.Delete)
+
+		ANY("/role/list", "角色列表", adminRole.List)
+		ANY("/role/info", "角色详情", adminRole.Info)
+		ANY("/role/menu", "角色菜单", adminRole.Menu)
+		ANY("/role/create", "创建角色", adminRole.Create)
+		ANY("/role/update", "修改角色", adminRole.Update)
+		ANY("/role/delete", "删除角色", adminRole.Delete)
+	}
+	// 支付管理
+	{
+		ANY("/pay/config", "支付配置", adminPayConfig.Pay)
+
+		ANY("/pay/balance/info", "用户余额详情", adminPayBalance.Info)
+		ANY("/pay/balance/operate", "用户余额操作", adminPayBalance.Operate)
+		ANY("/pay/balance/log", "用户余额明细", adminPayBalance.Log)
+
+		ANY("/pay/channel/list", "支付通道列表", adminPayChannel.List)
+		ANY("/pay/channel/update", "更新支付通道", adminPayChannel.Update)
+		ANY("/pay/channel/create", "创建支付通道", adminPayChannel.Create)
+		ANY("/pay/channel/delete", "删除支付通道", adminPayChannel.Delete)
+		ANY("/pay/channel/info", "支付通道详情", adminPayChannel.Info)
+
+		ANY("/pay/log/list", "订单日志列表", adminPayLog.List)
+		ANY("/pay/log/info", "订单日志详情", adminPayLog.Info)
+
+		ANY("/pay/order/list", "系统订单列表", adminPayOrder.List)
+		ANY("/pay/order/info", "系统订单详情", adminPayOrder.Info)
+		ANY("/pay/order/deliver", "系统订单发货", adminPayOrder.Deliver)
+		ANY("/pay/order/refound", "系统订单退款", adminPayOrder.Refound)
+		ANY("/pay/order/clear", "系统订单清理", adminPayOrder.Clear)
+	}
+	// 用户管理
+	{
+		ANY("/user/list", "用户列表数据", adminUser.List)
+		ANY("/user/update", "修改用户信息", adminUser.Update)
+		ANY("/user/session", "用户会话列表", adminUser.Session)
+		ANY("/user/logout", "注销用户会话", adminUser.Logout)
+		ANY("/user/certificate", "用户实名信息", adminUser.Certificate)
+	}
+	service.Rbac.RegisterPermissions(permissions)
 }
 
 // loadUserRoute 用户路由
 func loadUserRoute(s *sinking_web.Engine) {
 	g := s.Group("/user")
+	g.Use(context.HandleFunc(middleware.CheckLogin(false)))
 	message := g.Group("/message")
-	message.Use(context.HandleFunc(middleware.CheckLogin(false)))
 	{
 		message.ANY("/list", context.HandleFunc(userMessage.List))     //消息列表
 		message.ANY("/info", context.HandleFunc(userMessage.Info))     //消息详情
@@ -237,27 +231,26 @@ func loadUserRoute(s *sinking_web.Engine) {
 		message.ANY("/delete", context.HandleFunc(userMessage.Delete)) //删除消息
 		message.ANY("/clear", context.HandleFunc(userMessage.Clear))   //清空消息
 	}
-	payBalance := g.Group("/pay/balance")
-	payBalance.Use(context.HandleFunc(middleware.CheckLogin(false)))
+	payGroup := g.Group("/pay")
 	{
-		payBalance.ANY("/info", context.HandleFunc(userPayBalance.Info))         //余额信息
-		payBalance.ANY("/log", context.HandleFunc(userPayBalance.Log))           //余额日志
-		payBalance.ANY("/recharge", context.HandleFunc(userPayBalance.Recharge)) //在线充值
-	}
-	payOrder := g.Group("/pay/order")
-	payOrder.Use(context.HandleFunc(middleware.CheckLogin(false)))
-	{
-		payOrder.ANY("/list", context.HandleFunc(userPayOrder.List)) //订单列表
-		payOrder.ANY("/log", context.HandleFunc(userPayOrder.Log))   //订单日志
+		balance := payGroup.Group("/balance")
+		{
+			balance.ANY("/info", context.HandleFunc(userPayBalance.Info))         //余额信息
+			balance.ANY("/log", context.HandleFunc(userPayBalance.Log))           //余额日志
+			balance.ANY("/recharge", context.HandleFunc(userPayBalance.Recharge)) //在线充值
+		}
+		order := payGroup.Group("/order")
+		{
+			order.ANY("/list", context.HandleFunc(userPayOrder.List)) //订单列表
+			order.ANY("/log", context.HandleFunc(userPayOrder.Log))   //订单日志
+		}
 	}
 	person := g.Group("/person")
-	person.Use(context.HandleFunc(middleware.CheckLogin(false)))
 	{
 		person.ANY("/info", context.HandleFunc(controllerPerson.Info))     //个人信息
 		person.ANY("/update", context.HandleFunc(controllerPerson.Update)) //修改资料
 	}
 	security := g.Group("/security")
-	security.Use(context.HandleFunc(middleware.CheckLogin(false)))
 	{
 		security.ANY("/certificate", context.HandleFunc(userSecurity.Certificate)) //实名认证
 		security.ANY("/session", context.HandleFunc(controllerPerson.Session))     //会话列表

@@ -110,8 +110,8 @@ func (s *service) lockUpload(ctx context.Context, sceneId int64, hash string) (f
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if unlock, ok := s.cache.Lock(key, constant.LockTimeFileUpload); ok {
-			return unlock, nil
+		if s.cache.Lock(key, constant.LockTimeFileUpload) {
+			return func() { s.cache.UnLock(key) }, nil
 		}
 		if time.Now().After(deadline) {
 			return nil, errors.New("系统繁忙,请稍候重试")

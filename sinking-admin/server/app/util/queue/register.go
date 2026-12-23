@@ -7,8 +7,6 @@ import (
 	"log"
 	"sync"
 	"sync/atomic"
-
-	"server/global"
 )
 
 type client[T any] struct {
@@ -141,16 +139,9 @@ func RegisterBroadcast[T any](queue Queue, name string, producerThreadNum int, c
 	return &BroadcastClient[T]{c}, nil
 }
 
-func newRedisQueue() (Queue, error) {
-	if global.App.Redis == nil {
-		return nil, errors.New("Redis客户端未初始化")
-	}
-	return RegisterRedisQueueClient(global.App.Redis.GetClient())
-}
-
 // RegisterRedisUnicast 注册 Redis 单播队列
 func RegisterRedisUnicast[T any](name string, producerThreadNum int, consumerThreadNum int, consumer func(T) error) (*UnicastClient[T], error) {
-	queue, err := newRedisQueue()
+	queue, err := RegisterRedisQueueClient()
 	if err != nil {
 		return nil, err
 	}
@@ -159,7 +150,7 @@ func RegisterRedisUnicast[T any](name string, producerThreadNum int, consumerThr
 
 // RegisterRedisBroadcast 注册 Redis 广播队列
 func RegisterRedisBroadcast[T any](name string, producerThreadNum int, consumerThreadNum int, consumer func(T) error) (*BroadcastClient[T], error) {
-	queue, err := newRedisQueue()
+	queue, err := RegisterRedisQueueClient()
 	if err != nil {
 		return nil, err
 	}

@@ -19,9 +19,7 @@ func Run(stop <-chan struct{}) error {
 		return err
 	}
 	service.Init()
-	if err := service.Rbac.RegisterPermissions(); err != nil {
-		return err
-	}
+	server.LoadRoutes()
 	if err := service.Start(stop); err != nil {
 		return err
 	}

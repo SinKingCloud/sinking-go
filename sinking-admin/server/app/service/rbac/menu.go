@@ -79,11 +79,10 @@ func (s *service) DeleteMenuOrControlByIds(ids []int64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	unlock, ok := s.cache.Lock(constant.LockMenuOperate, constant.LockTimeMenuOperate)
-	if !ok {
+	if !s.cache.Lock(constant.LockMenuOperate, constant.LockTimeMenuOperate) {
 		return errors.New("系统繁忙,请稍候重试")
 	}
-	defer unlock()
+	defer s.cache.UnLock(constant.LockMenuOperate)
 	menus, err := s.repositoryRbacMenu.SelectAll()
 	if err != nil {
 		return errors.Join(errors.New("查询菜单数据失败"), err)
@@ -187,11 +186,10 @@ func (s *service) CreateMenuOrControl(parentId int64, code string, name string, 
 	if (menuType == menu_type.Dir || menuType == menu_type.Page) && len(permissionCodes) > 0 {
 		return fmt.Errorf("%s类型不能绑定权限", types[menu_type.Dir])
 	}
-	unlock, ok := s.cache.Lock(constant.LockMenuOperate, constant.LockTimeMenuOperate)
-	if !ok {
+	if !s.cache.Lock(constant.LockMenuOperate, constant.LockTimeMenuOperate) {
 		return errors.New("系统繁忙,请稍候重试")
 	}
-	defer unlock()
+	defer s.cache.UnLock(constant.LockMenuOperate)
 	info, err := s.repositoryRbacMenu.FindByCode(code)
 	if err != nil {
 		return errors.Join(errors.New("查询信息失败"), err)
@@ -301,11 +299,10 @@ func (s *service) UpdateMenuOrControl(id int64, data *repositoryRbacMenu.UpdateM
 		return errors.New("参数错误")
 	}
 	if data.ParentId != nil {
-		unlock, ok := s.cache.Lock(constant.LockMenuOperate, constant.LockTimeMenuOperate)
-		if !ok {
+		if !s.cache.Lock(constant.LockMenuOperate, constant.LockTimeMenuOperate) {
 			return errors.New("系统繁忙,请稍候重试")
 		}
-		defer unlock()
+		defer s.cache.UnLock(constant.LockMenuOperate)
 	}
 	if data.Status != nil {
 		if _, ok := menu_status.Map()[*data.Status]; !ok {
@@ -598,7 +595,7 @@ func (s *service) getMenuByCode(code string, refresh bool) (menu *model.RbacMenu
 
 // getMenuByCode 根据code查询菜单
 func (s *service) getMenusByParentId(parentId int64, refresh bool) (menus []*model.RbacMenu, err error) {
-	cacheKey := constant.CacheNameWithMenus + "_list_" + strconv.FormatInt(parentId, 10)
+	cacheKey := constant.CacheNameWithMenuList + strconv.FormatInt(parentId, 10)
 	if !refresh {
 		if data, exists := s.cache.Get(cacheKey); exists && data != "" {
 			if err = json.Unmarshal([]byte(data), &menus); err == nil {

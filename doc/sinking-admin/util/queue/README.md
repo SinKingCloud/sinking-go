@@ -47,9 +47,21 @@ func Enqueue(q *queue.UnicastClient[Notice], id int64) error {
 - 消息体按 JSON 编解码，结构体字段需导出。两个发送方法都返回 `error`，返回 nil 表示发布命令成功，业务可能尚未执行。广播即使没有在线订阅者也可能返回 nil。
 - 客户端注册时就开始监听。需要先构造服务时可显式指定类型参数并传入 nil，稍后用 `SetConsumer(fn)` 绑定。绑定前已领取的消息会等待，传 nil 不会解除已有绑定。参考 [队列注册](../../../../sinking-admin/server/app/queue/queue.go) 和 [任务服务启动](../../../../sinking-admin/server/app/service/task/lifecycle.go)。
 
+## Redis Cluster 中的队列键
+
+[单机与集群](../../operations.md#mysql-和-redis-节点配置)使用相同的队列接口。Redis Cluster 运行多键 Lua 脚本时，所有键必须落在同一槽位。单播队列把主题名放在花括号内作为哈希标签，死信流和调度去重键沿用同一标签。例如主题 `cron-task` 对应以下键。
+
+| 用途 | 键名示例 |
+| --- | --- |
+| 任务流 | `sinking-admin:0:stream:{cron-task}` |
+| 死信流 | `sinking-admin:0:stream:{cron-task}:dead` |
+| 调度去重键前缀 | `sinking-admin:0:stream:{cron-task}:once:` |
+
+[任务入队脚本](../../../../sinking-admin/server/app/util/redis/stream.go)同时操作任务流和调度去重键，[消费确认脚本](../../../../sinking-admin/server/app/util/queue/unicast.go)同时操作任务流和死信流。自定义主题时只传 `cron-task` 这样的名称，由队列工具添加前缀和花括号。
+
 ## 单播确认与重试
 
-1. `RedisStreamName(client, topic)` 生成流名，例如 `sinking-admin:0:stream:{demo-notice}`。发送时把 JSON 放入 `body` 字段。监听时从位置 `0` 创建或复用 `admin` 消费组，每次订阅使用随机消费者名。
+1. `RedisStreamName(topic)` 生成流名，例如 `sinking-admin:0:stream:{demo-notice}`。发送时把 JSON 放入 `body` 字段。监听时从位置 `0` 创建或复用 `admin` 消费组，每次订阅使用随机消费者名。
 2. 有空闲处理名额时，先用 `XAUTOCLAIM` 尝试接管空闲至少 30 秒的待确认消息，再用 `XREADGROUP` 读取新消息，单次阻塞最多 1 秒。正在处理的任务每 10 秒尝试刷新空闲时间。
 3. 回调返回 nil 后，Lua 脚本校验当前消费者，再执行 `XACK` 和 `XDEL`。解码失败、回调返回错误或发生 panic 都按失败处理。正常运行时，投递次数不足 3 次的失败消息留待接管。
 4. 处理失败时，如果 Redis 记录的投递次数已达 3 次（含本次），脚本会将原始 `id` 和 `body` 写入死信流，再确认并删除原消息。死信流名为原流名加 `:dead`，使用 `MAXLEN ~ 1000` 近似裁剪。接管也会增加投递计数。
@@ -58,9 +70,9 @@ func Enqueue(q *queue.UnicastClient[Notice], id int64) error {
 
 ## 广播与底层接口
 
-广播频道名如 `sinking-admin:0:broadcast:demo-reload`。Redis 发布订阅跨逻辑库可见，频道名包含库号以隔离不同部署。流和频道前缀从 go-redis 的 `*redis.Client` 读取库号，其他客户端类型使用 0。注册广播时最多等待 5 秒确认订阅。回调失败会记录日志，不重试。
+广播频道名如 `sinking-admin:0:broadcast:demo-reload`。Redis 发布订阅跨逻辑库可见，频道名包含库号以隔离不同部署。[队列前缀](../../../../sinking-admin/server/app/util/queue/redis.go)通过 `client.GetDb()` 获取库号，Redis Cluster 固定使用 0。注册广播时最多等待 5 秒确认订阅。回调失败会记录日志，不重试。
 
-仅发布消息或需要原始字符串时，使用 `RegisterRedisQueueClient(global.App.Redis.GetClient())` 获取 `(Queue, error)`，见 [WebSocket 转发](../../../../sinking-admin/server/app/queue/socket/socket.go)。
+仅发布消息或需要原始字符串时，使用 `RegisterRedisQueueClient()` 获取 `(Queue, error)`。队列内部复用启动时创建的 Redis 连接池，见 [WebSocket 转发](../../../../sinking-admin/server/app/queue/socket/socket.go)。
 
 - `SendUnicast(topic, body)` 和 `SendBroadcast(topic, body)` 返回 `(MqMsg, error)`。发送给泛型消费者时，`body` 直接传业务对象的 JSON 字符串。
 - `ListenReceiveUnicast(topic, fn)` 和 `ListenReceiveBroadcast(topic, fn)` 接收 `func(MqMsg) bool` 并返回注册错误。`MqMsg` 包含 `Topic`、`Body` 和 `RunType`。单播回调返回 true 后才确认，广播回调返回 false 仅记录失败。

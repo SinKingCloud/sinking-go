@@ -26,20 +26,44 @@ var (
 	`)
 )
 
-// Lock 尝试获取分布式锁，成功后自动续期，调用方需 defer unlock()。
-func (c *Client) Lock(key string, ttl int64) (unlock func(), ok bool) {
+// Lock 获取分布式锁，成功后自动续期，由当前客户端调用 UnLock 释放。
+func (c *Client) Lock(key string, ttl int64) bool {
+	expiration := time.Duration(ttl) * time.Millisecond
+	if ttl <= 0 || expiration <= 0 {
+		return false
+	}
+	if _, held := c.locks.Load(key); held {
+		return false
+	}
 	token := rand.Text()
-	if !c.SetNxWithExpire(key, token, ttl) {
-		return nil, false
+	if !c.client.SetNX(context.Background(), key, token, expiration).Val() {
+		return false
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	var renewal sync.WaitGroup
 	renewal.Go(func() { c.renew(ctx, key, token, ttl) })
-	return sync.OnceFunc(func() {
+	unlock := func() bool {
 		cancel()
 		renewal.Wait()
-		_ = unlockScript.Run(context.Background(), c.client, []string{key}, token).Err()
-	}), true
+		return unlockScript.Run(context.Background(), c.client, []string{key}, token).Err() == nil
+	}
+	if _, held := c.locks.LoadOrStore(key, unlock); held {
+		unlock()
+		return false
+	}
+	return true
+}
+
+// UnLock 释放当前客户端持有的锁。
+func (c *Client) UnLock(keys ...string) bool {
+	success := true
+	for _, key := range keys {
+		unlock, ok := c.locks.LoadAndDelete(key)
+		if ok && !unlock.(func() bool)() {
+			success = false
+		}
+	}
+	return success
 }
 
 // renew 定期续期，持有者改变或任务结束后停止。

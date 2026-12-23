@@ -5,12 +5,13 @@ import (
 	"server/app/model"
 
 	"gorm.io/gorm"
+	"gorm.io/plugin/dbresolver"
 )
 
 // FindByPath 根据路径查询权限
 func (r *Repository) FindByPath(path string) (*model.RbacPermission, error) {
 	var data *model.RbacPermission
-	err := r.Database.Db.
+	err := r.Database.Db.Clauses(dbresolver.Write).
 		Model(&model.RbacPermission{}).
 		Where("path = ?", path).
 		First(&data).Error
@@ -26,7 +27,7 @@ func (r *Repository) FindByPath(path string) (*model.RbacPermission, error) {
 // FindByCode 根据 code 查询权限
 func (r *Repository) FindByCode(code string) (*model.RbacPermission, error) {
 	var data *model.RbacPermission
-	err := r.Database.Db.
+	err := r.Database.Db.Clauses(dbresolver.Write).
 		Model(&model.RbacPermission{}).
 		Where("code = ?", code).
 		First(&data).Error

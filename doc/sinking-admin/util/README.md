@@ -18,11 +18,11 @@
 
 | 包 | 什么时候用 | 入口或注意点 |
 | --- | --- | --- |
-| [database](database/README.md) | 连接 MySQL，管理事务与连接池 | [启动流程](../../../sinking-admin/server/bootstrap/database.go) 调用 `NewMysql`，数据表见[单体结构](../architecture.md) |
+| [database](database/README.md) | MySQL 主从读写分离、事务与连接池 | [启动流程](../../../sinking-admin/server/bootstrap/database.go) 调用 `NewMysql`，数据表见[单体结构](../architecture.md) |
 | [repository](repository/README.md) | 在单表仓储中复用分页查询 | `Repository[T].SelectPage` 负责查询和生成下一页位置 |
 | [page](page/README.md) | 传递分页请求与响应 | `Query` 和 `Result[T]` 支持页码和游标两种模式 |
 | [cache](cache/README.md) | 向业务服务注入缓存能力 | `cache.Interface` 的过期时间单位为毫秒 |
-| [redis](redis/README.md) | 缓存、计数、分布式锁和 Redis 原生命令 | [启动时](../../../sinking-admin/server/bootstrap/cache.go) 创建共享客户端，业务使用后由应用统一关闭 |
+| [redis](redis/README.md) | Redis 单机和集群连接、缓存、计数和分布式锁 | [启动时](../../../sinking-admin/server/bootstrap/cache.go) 创建共享客户端，缓存与队列共用同一实例 |
 
 列表接口按 [context](context/README.md) → [page](page/README.md) → [repository](repository/README.md) 的顺序阅读。控制器限制排序字段，服务确定用户可见范围，仓储执行查询。改变筛选条件或排序后，从第一页重新请求。
 

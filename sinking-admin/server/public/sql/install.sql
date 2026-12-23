@@ -77,15 +77,6 @@ CREATE TABLE IF NOT EXISTS `cloud_admin_logs` (
     KEY `idx_user_id_type` (`user_id`, `type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
-CREATE TABLE IF NOT EXISTS `cloud_admin_roles` (
-    `user_id` BIGINT NOT NULL DEFAULT 0,
-    `role_id` BIGINT NOT NULL DEFAULT 0,
-    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`user_id`, `role_id`),
-    KEY `idx_role_id` (`role_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
-
 CREATE TABLE IF NOT EXISTS `cloud_rbac_roles` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `name` VARCHAR(30) NOT NULL,
@@ -94,6 +85,15 @@ CREATE TABLE IF NOT EXISTS `cloud_rbac_roles` (
     `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS `cloud_rbac_user_roles` (
+    `user_id` BIGINT NOT NULL DEFAULT 0,
+    `role_id` BIGINT NOT NULL DEFAULT 0,
+    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`user_id`, `role_id`),
+    KEY `idx_role_id` (`role_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE IF NOT EXISTS `cloud_rbac_role_menus` (

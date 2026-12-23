@@ -2,8 +2,11 @@ package redis
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"net"
+	"server/app/util/str"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -12,13 +15,21 @@ import (
 
 type Client struct {
 	client redis.UniversalClient
+	db     int64
+	locks  sync.Map
 }
 
-// NewClient 实例化redis
+// NewClient 单地址连接 Redis，多个地址作为 Redis Cluster 的种子节点。
 func NewClient(host string, port string, pwd string, db int64) (*Client, error) {
-	address := net.JoinHostPort(host, port)
+	addrs := str.NewStrTool().HostPorts(strings.Split(host, ","), port)
+	if len(addrs) == 0 {
+		return nil, errors.New("Redis地址不能为空")
+	}
+	if len(addrs) > 1 && db != 0 {
+		return nil, errors.New("Redis Cluster 仅支持 DB 0")
+	}
 	opt := &redis.UniversalOptions{
-		Addrs:                 []string{address},
+		Addrs:                 addrs,
 		Password:              pwd,
 		DB:                    int(db),
 		PoolSize:              100,
@@ -41,22 +52,13 @@ func NewClient(host string, port string, pwd string, db int64) (*Client, error) 
 		_ = client.Close()
 		return nil, fmt.Errorf("Redis连接失败: %w", err)
 	}
-	return &Client{client: client}, nil
+	return &Client{client: client, db: db}, nil
 }
 
 // Get 获取缓存
 func (c *Client) Get(key string) (string, bool) {
 	ctx := context.Background()
 	reply, err := c.client.Get(ctx, key).Result()
-	if err != nil || reply == "" {
-		return "", false
-	}
-	return reply, true
-}
-
-// Take 原子读取并删除验证码、一次性令牌等缓存。
-func (c *Client) Take(key string) (string, bool) {
-	reply, err := c.client.GetDel(context.Background(), key).Result()
 	if err != nil || reply == "" {
 		return "", false
 	}
@@ -86,15 +88,6 @@ func (c *Client) SetExpire(key string, ttl int64) bool {
 	return result
 }
 
-// SetNxWithExpire 仅在键不存在时写入缓存并设置过期时间
-func (c *Client) SetNxWithExpire(key string, value string, ttl int64) bool {
-	expiration := time.Duration(ttl) * time.Millisecond
-	if expiration <= 0 {
-		return false
-	}
-	return c.client.SetNX(context.Background(), key, value, expiration).Val()
-}
-
 // Remember 获取缓存,不存在则设置
 func (c *Client) Remember(key string, fun func() string, ttl int64) string {
 	value, exists := c.Get(key)
@@ -118,15 +111,30 @@ func (c *Client) Delete(keys ...string) bool {
 		if end > total {
 			end = total
 		}
-		if err := c.client.Del(ctx, keys[i:end]...).Err(); err != nil {
+		if cluster, ok := c.client.(*redis.ClusterClient); ok && end-i > 1 {
+			// 不同槽位的键不能一起 DEL，管道按节点批量发送单键命令。
+			_, err := cluster.Pipelined(ctx, func(pipe redis.Pipeliner) error {
+				for _, key := range keys[i:end] {
+					pipe.Del(ctx, key)
+				}
+				return nil
+			})
+			if err != nil {
+				return false
+			}
+		} else if err := c.client.Del(ctx, keys[i:end]...).Err(); err != nil {
 			return false
 		}
 	}
 	return true
 }
 
-// Close 关闭连接
+// Close 释放当前客户端的锁并关闭连接
 func (c *Client) Close() error {
+	c.locks.Range(func(key, _ any) bool {
+		c.UnLock(key.(string))
+		return true
+	})
 	return c.client.Close()
 }
 
@@ -148,6 +156,11 @@ func (c *Client) Dec(key string) int {
 		return 0
 	}
 	return int(reply)
+}
+
+// GetDb 获取 Redis 数据库编号，集群固定为 0。
+func (c *Client) GetDb() int64 {
+	return c.db
 }
 
 // GetClient 获取底层Redis客户端

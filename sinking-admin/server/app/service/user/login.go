@@ -44,11 +44,11 @@ func (s *service) Login(account, password, code, userAgent, ip string) (string, 
 // findLoginUser 验证码登录时对同一账号的查询和注册加锁。
 func (s *service) findLoginUser(account string, autoRegister bool) (*model.User, error) {
 	if autoRegister {
-		unlock, ok := s.cache.Lock(constant.LockUserCreate+account, constant.LockTimeUserCreate)
-		if !ok {
+		lockKey := constant.LockUserCreate + account
+		if !s.cache.Lock(lockKey, constant.LockTimeUserCreate) {
 			return nil, errors.New("系统繁忙,请稍后再试")
 		}
-		defer unlock()
+		defer s.cache.UnLock(lockKey)
 	}
 	info, err := s.repositoryUser.FindByIdentifier(account)
 	if err != nil {

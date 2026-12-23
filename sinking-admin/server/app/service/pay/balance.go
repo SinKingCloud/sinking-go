@@ -134,11 +134,11 @@ func (s *service) changeBalance(detail *model.PayBalanceLog, saveOrder func(*gor
 		return errors.New("用户ID错误")
 	}
 	key := strconv.FormatInt(detail.UserId, 10)
-	unlock, ok := s.cache.Lock(constant.LockBalanceOperate+key, constant.LockTimeBalanceOperate)
-	if !ok {
+	lockKey := constant.LockBalanceOperate + key
+	if !s.cache.Lock(lockKey, constant.LockTimeBalanceOperate) {
 		return errors.New("系统繁忙,请稍候重试")
 	}
-	defer unlock()
+	defer s.cache.UnLock(lockKey)
 
 	// 充值明细使用订单 ID，其他余额变更单独生成明细 ID。
 	if detail.Type != balance_log_type.Recharge && detail.Money != 0 {

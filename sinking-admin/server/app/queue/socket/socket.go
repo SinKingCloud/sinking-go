@@ -7,13 +7,13 @@ import (
 	"runtime"
 	"strings"
 
-	"server/app/constant"
 	"server/app/util/queue"
 	"server/global"
 
 	"github.com/SinKingCloud/sinking-go/sinking-websocket"
-	"github.com/redis/go-redis/v9"
 )
+
+const TopicName = "socket"
 
 // Message 消息类型
 type Message struct {
@@ -26,7 +26,6 @@ type Message struct {
 // Queue 消息队列
 type Queue struct {
 	client        queue.Queue
-	redis         redis.UniversalClient
 	node          string
 	handler       *Handler
 	searchUnicast *queue.UnicastClient[*Message]
@@ -42,7 +41,7 @@ type Handler struct {
 // Name 消息队列名称
 func (s *Queue) Name(isAll bool, name ...string) string {
 	str := strings.Builder{}
-	str.WriteString(constant.ServiceSocket)
+	str.WriteString(TopicName)
 	if isAll {
 		str.WriteString("-all")
 	} else {
@@ -77,7 +76,7 @@ func (s *Queue) listen() error {
 	producers := runtime.NumCPU()
 	consumers := producers * 2
 	var err error
-	s.searchUnicast, err = queue.RegisterRedisUnicast[*Message](constant.ServiceSocket+"-send", producers, consumers, nil)
+	s.searchUnicast, err = queue.RegisterRedisUnicast[*Message](TopicName+"-send", producers, consumers, nil)
 	if err != nil {
 		return err
 	}
@@ -161,12 +160,11 @@ func (s *Queue) consumeLocalAllMessage(message *Message) error {
 
 // Register 注册消息队列
 func Register() (*Queue, error) {
-	redisClient := global.App.Redis.GetClient()
-	client, err := queue.RegisterRedisQueueClient(redisClient)
+	client, err := queue.RegisterRedisQueueClient()
 	if err != nil {
 		return nil, err
 	}
-	ins := &Queue{client: client, redis: redisClient, node: rand.Text()}
+	ins := &Queue{client: client, node: rand.Text()}
 	if err := ins.listen(); err != nil {
 		ins.Close()
 		return nil, errors.Join(errors.New("初始化推送队列失败"), err)

@@ -43,14 +43,19 @@ type subscription struct {
 }
 
 // RedisStreamName 获取单播队列的 Redis 流名称。
-func RedisStreamName(client redis.UniversalClient, topic string) string {
-	return redisPrefix(client) + "stream:{" + topic + "}"
+func RedisStreamName(topic string) string {
+	return streamName(redisPrefix(), topic)
+}
+
+func streamName(prefix, topic string) string {
+	// 主流、死信流和调度标记共用主题标签，保证 Lua 脚本涉及的键在同一个槽位。
+	return prefix + "stream:{" + topic + "}"
 }
 
 // SendUnicast 先将消息写入 Redis Stream，由同组中的一个节点处理。
 func (r *RedisQueue) SendUnicast(topic string, body string) (mqMsg MqMsg, err error) {
 	err = r.client.XAdd(r.ctx, &redis.XAddArgs{
-		Stream: RedisStreamName(r.client, topic),
+		Stream: streamName(r.prefix, topic),
 		Values: map[string]interface{}{"body": body},
 	}).Err()
 	if err != nil {
@@ -67,7 +72,7 @@ func (r *RedisQueue) ListenReceiveUnicast(topic string, receiveDo func(mqMsg MqM
 	s := &subscription{
 		RedisQueue: r,
 		topic:      topic,
-		stream:     RedisStreamName(r.client, topic),
+		stream:     streamName(r.prefix, topic),
 		consumer:   rand.Text(),
 		receiveDo:  receiveDo,
 	}

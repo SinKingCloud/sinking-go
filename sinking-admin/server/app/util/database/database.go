@@ -1,6 +1,8 @@
 package database
 
 import (
+	"database/sql"
+	"errors"
 	"log"
 	"os"
 	"reflect"
@@ -8,6 +10,7 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+	"gorm.io/plugin/dbresolver"
 )
 
 // Database 数据库连接
@@ -16,16 +19,30 @@ type Database struct {
 	DbError error
 }
 
-// Close 关闭底层数据库连接。
+// Close 关闭默认连接池和读写分离的主从连接池。
 func (d *Database) Close() error {
 	if d == nil || d.Db == nil || d.Db.Config == nil {
 		return nil
 	}
 	database, err := d.Db.DB()
-	if err != nil {
-		return err
+	pools := map[*sql.DB]struct{}{database: {}}
+	for _, plugin := range d.Db.Plugins {
+		if resolver, ok := plugin.(*dbresolver.DBResolver); ok && resolver != nil && resolver.DB != nil {
+			// 未配置从库时，读写可能复用同一个连接池。
+			_ = resolver.Call(func(pool gorm.ConnPool) error {
+				if db, ok := pool.(*sql.DB); ok {
+					pools[db] = struct{}{}
+				}
+				return nil
+			})
+		}
 	}
-	return database.Close()
+	for pool := range pools {
+		if pool != nil {
+			err = errors.Join(err, pool.Close())
+		}
+	}
+	return err
 }
 
 // Transaction 事务执行
@@ -33,7 +50,7 @@ func (d *Database) Transaction(fc func(tx *gorm.DB) error) error {
 	if d == nil || d.Db == nil {
 		return gorm.ErrInvalidDB
 	}
-	return d.Db.Transaction(fc)
+	return d.Db.Clauses(dbresolver.Write).Transaction(fc)
 }
 
 // BatchExecute	批量执行

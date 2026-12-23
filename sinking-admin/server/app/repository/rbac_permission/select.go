@@ -3,6 +3,8 @@ package rbac_permission
 import (
 	"server/app/model"
 	"server/app/util/page"
+
+	"gorm.io/plugin/dbresolver"
 )
 
 // SelectCodeNameMap 查询code name 映射
@@ -11,7 +13,7 @@ func (r *Repository) SelectCodeNameMap() (map[string]string, error) {
 		Code string `gorm:"column:code" json:"code"`
 		Name string `gorm:"column:name" json:"name"`
 	}
-	err := r.Database.Db.
+	err := r.Database.Db.Clauses(dbresolver.Write).
 		Model(&model.RbacPermission{}).
 		Select("code", "name").
 		Order("id ASC").
@@ -35,7 +37,7 @@ func (r *Repository) SelectByCodes(codes []string) ([]*model.RbacPermission, err
 	err := r.Database.BatchExecute(codes, 1000, func(batch interface{}) error {
 		batchCodes := batch.([]string)
 		var permissions []*model.RbacPermission
-		err := r.Database.Db.
+		err := r.Database.Db.Clauses(dbresolver.Write).
 			Model(&model.RbacPermission{}).
 			Where("code IN ?", batchCodes).
 			Find(&permissions).Error
@@ -57,7 +59,7 @@ func (r *Repository) SelectByIds(ids []int64) ([]*model.RbacPermission, error) {
 	err := r.Database.BatchExecute(ids, 1000, func(batch interface{}) error {
 		batchIds := batch.([]int64)
 		var permissions []*model.RbacPermission
-		err := r.Database.Db.
+		err := r.Database.Db.Clauses(dbresolver.Write).
 			Model(&model.RbacPermission{}).
 			Where("id IN ?", batchIds).
 			Find(&permissions).Error

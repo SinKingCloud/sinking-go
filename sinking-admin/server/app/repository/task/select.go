@@ -4,11 +4,13 @@ import (
 	"server/app/enum/task_status"
 	"server/app/model"
 	"server/app/util/page"
+
+	"gorm.io/plugin/dbresolver"
 )
 
 // SelectSchedules 仅加载运行中任务的调度字段
 func (r *Repository) SelectSchedules() (list []*model.Task, err error) {
-	err = r.Database.Db.Model(&model.Task{}).
+	err = r.Database.Db.Clauses(dbresolver.Write).Model(&model.Task{}).
 		Select("id", "spec", "create_time").
 		Where("status = ?", task_status.Running).
 		Find(&list).Error

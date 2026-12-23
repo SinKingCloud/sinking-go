@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	rand2 "math/rand"
+	"net"
 	"strings"
 
 	"github.com/axgle/mahonia"
@@ -31,6 +32,22 @@ func NewStringTool(str string) *StringTool {
 // NewStrTool 实例化工具类
 func NewStrTool() *StringTool {
 	return &StringTool{}
+}
+
+// HostPorts 解析节点地址，未指定端口的节点使用公共端口。
+func (*StringTool) HostPorts(hosts []string, port string) []string {
+	addrs := make([]string, 0, len(hosts))
+	for _, host := range hosts {
+		host = strings.TrimSpace(host)
+		if host == "" {
+			continue
+		}
+		if _, _, err := net.SplitHostPort(host); err != nil {
+			host = net.JoinHostPort(strings.Trim(host, "[]"), port)
+		}
+		addrs = append(addrs, host)
+	}
+	return addrs
 }
 
 // GetBetween 获取文本中间字符

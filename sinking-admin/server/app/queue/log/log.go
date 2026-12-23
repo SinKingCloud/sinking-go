@@ -2,13 +2,12 @@ package log
 
 import (
 	"fmt"
-	"server/app/constant"
 	"server/app/model"
 	"server/app/util/queue"
 	"server/global"
 )
 
-const TopicName = constant.ServiceCron + "-log"
+const TopicName = "cron-log"
 
 // Message 任务消息
 type Message struct {

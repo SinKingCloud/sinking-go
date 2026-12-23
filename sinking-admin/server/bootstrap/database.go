@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"server/app/constant"
 	"server/app/util/database"
@@ -16,7 +17,8 @@ func LoadDatabase() error {
 	}
 	config := global.App.Config
 	db := database.NewMysql(
-		config.GetString(constant.MysqlHost),
+		strings.Split(config.GetString(constant.MysqlMaster), ","),
+		strings.Split(config.GetString(constant.MysqlSlave), ","),
 		config.GetString(constant.MysqlPort),
 		config.GetString(constant.MysqlUser),
 		config.GetString(constant.MysqlPwd),

@@ -7,6 +7,7 @@ import (
 	"server/app/enum/user_status"
 	"server/app/model"
 	repositoryUserSession "server/app/repository/user_session"
+	serviceSocket "server/app/service/socket"
 	"server/app/util/page"
 	"time"
 
@@ -143,5 +144,5 @@ func (s *service) GenSocketToken(token string) (string, error) {
 	if info == nil || info.Token == "" {
 		return "", errors.New("获取会话信息失败")
 	}
-	return s.socketService.GenConnectionToken(constant.ServiceUser, info.Token)
+	return s.socketService.GenConnectionToken(serviceSocket.GroupUser, info.Token)
 }

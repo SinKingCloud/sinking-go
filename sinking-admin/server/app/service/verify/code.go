@@ -9,22 +9,16 @@ import (
 	"strconv"
 )
 
-var (
-	phonePattern = regexp.MustCompile(`^1[3-9]\d{9}$`)
-	mailPattern  = regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
-	codePattern  = regexp.MustCompile(`^\d{6}$`)
-)
-
 // CheckLoginCode 根据手机号或邮箱校验登录验证码
 func (s *service) CheckLoginCode(account, code string) error {
 	check := s.CheckSms
-	if !phonePattern.MatchString(account) {
-		if !mailPattern.MatchString(account) {
+	if !regexp.MustCompile(`^1[3-9]\d{9}$`).MatchString(account) {
+		if !regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`).MatchString(account) {
 			return errors.New("手机号或邮箱格式不正确")
 		}
 		check = s.CheckMail
 	}
-	if !codePattern.MatchString(code) {
+	if !regexp.MustCompile(`^\d{6}$`).MatchString(code) {
 		return errors.New("验证码格式不正确")
 	}
 	if !check(account, code) {
@@ -35,11 +29,11 @@ func (s *service) CheckLoginCode(account, code string) error {
 
 // sendCode 同一接收地址在验证码有效期内只发送一次。
 func (s *service) sendCode(key string, ttl int64, send func(string) bool) bool {
-	unlock, ok := s.cache.Lock(constant.LockVerify+key, constant.LockTimeVerify)
-	if !ok {
+	lockKey := constant.LockVerify + key
+	if !s.cache.Lock(lockKey, constant.LockTimeVerify) {
 		return false
 	}
-	defer unlock()
+	defer s.cache.UnLock(lockKey)
 	if _, exists := s.cache.Get(key); exists {
 		return false
 	}
@@ -57,11 +51,11 @@ func (s *service) sendCode(key string, ttl int64, send func(string) bool) bool {
 
 // checkCode 核验成功立即失效，连续错误达到上限后重新获取。
 func (s *service) checkCode(key, code string, ttl int64) bool {
-	unlock, ok := s.cache.Lock(constant.LockVerify+key, constant.LockTimeVerify)
-	if !ok {
+	lockKey := constant.LockVerify + key
+	if !s.cache.Lock(lockKey, constant.LockTimeVerify) {
 		return false
 	}
-	defer unlock()
+	defer s.cache.UnLock(lockKey)
 	expected, exists := s.cache.Get(key)
 	if !exists {
 		return false

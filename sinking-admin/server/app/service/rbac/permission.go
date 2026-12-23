@@ -42,7 +42,6 @@ func (s *service) UpdatePermissionByIds(ids []int64, data *repositoryRbacPermiss
 		paths = append(paths, *data.Path)
 	}
 	s.clearCacheWithPermissions(paths)
-	s.clearCacheWithEnums([]string{"permission"})
 	return nil
 }
 
@@ -92,7 +91,6 @@ func (s *service) DeletePermissionByIds(ids []int64) error {
 	}
 	s.clearCacheWithPermissions(paths)
 	s.clearCacheWithRolePermissions(roleIds)
-	s.clearCacheWithEnums([]string{"permission"})
 	return nil
 }
 
@@ -123,14 +121,13 @@ func (s *service) CreatePermission(data *model.RbacPermission) error {
 	err = s.repositoryRbacPermission.Create(data)
 	if err == nil {
 		s.clearCacheWithPermissions([]string{data.Path})
-		s.clearCacheWithEnums([]string{"permission"})
 	}
 	return err
 }
 
 // GetPermissionEnum 获取权限枚举
 func (s *service) GetPermissionEnum(refresh bool) (map[string]string, error) {
-	cacheKey := constant.CacheNameWithEnum + "permission"
+	cacheKey := constant.CacheNameWithPermissionEnum
 	if !refresh {
 		if data, exists := s.cache.Get(cacheKey); exists && data != "" {
 			var result map[string]string
@@ -144,7 +141,7 @@ func (s *service) GetPermissionEnum(refresh bool) (map[string]string, error) {
 		return nil, err
 	}
 	if data, err2 := json.Marshal(permissions); err2 == nil {
-		s.cache.SetWithExpire(cacheKey, string(data), constant.CacheTimeWithEnum)
+		s.cache.SetWithExpire(cacheKey, string(data), constant.CacheTimeWithPermissionEnum)
 	}
 	return permissions, nil
 }
@@ -160,7 +157,7 @@ func (s *service) getPermissionByPath(path string, refresh bool) (perm *model.Rb
 		}
 	}
 	perm, err = s.repositoryRbacPermission.FindByPath(path)
-	if err != nil {
+	if err != nil || perm == nil || perm.Id <= 0 {
 		return nil, err
 	}
 	if data, err2 := json.Marshal(perm); err2 == nil {

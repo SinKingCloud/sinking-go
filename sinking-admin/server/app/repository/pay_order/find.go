@@ -9,12 +9,13 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"gorm.io/plugin/dbresolver"
 )
 
 // FindById 根据ID查询记录
 func (r *Repository) FindById(id int64) (*model.PayOrder, error) {
 	var data *model.PayOrder
-	err := r.Database.Db.
+	err := r.Database.Db.Clauses(dbresolver.Write).
 		Model(&model.PayOrder{}).
 		Where("id = ?", id).
 		First(&data).Error
@@ -33,7 +34,7 @@ func (r *Repository) CheckChannelHasUnPayOrder(channelId int64) (bool, error) {
 		return false, nil
 	}
 	var data *model.PayOrder
-	err := r.Database.Db.Model(&model.PayOrder{}).
+	err := r.Database.Db.Clauses(dbresolver.Write).Model(&model.PayOrder{}).
 		Select("id").
 		Where(
 			"channel_id = ? AND status = ? AND expired_time > ?",

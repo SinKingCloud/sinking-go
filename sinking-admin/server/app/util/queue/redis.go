@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"server/global"
 	"strconv"
 	"sync"
 	"time"
@@ -13,6 +14,7 @@ import (
 
 type RedisQueue struct {
 	client  redis.UniversalClient
+	prefix  string
 	ctx     context.Context
 	cancel  context.CancelFunc
 	idle    time.Duration
@@ -21,13 +23,14 @@ type RedisQueue struct {
 }
 
 // RegisterRedisQueueClient 注册队列，共享业务 Redis 连接。
-func RegisterRedisQueueClient(client redis.UniversalClient) (Queue, error) {
-	if client == nil {
+func RegisterRedisQueueClient() (Queue, error) {
+	if global.App.Redis == nil || global.App.Redis.GetClient() == nil {
 		return nil, errors.New("Redis客户端未初始化")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	return &RedisQueue{
-		client:  client,
+		client:  global.App.Redis.GetClient(),
+		prefix:  redisPrefix(),
 		ctx:     ctx,
 		cancel:  cancel,
 		idle:    30 * time.Second,
@@ -37,12 +40,8 @@ func RegisterRedisQueueClient(client redis.UniversalClient) (Queue, error) {
 }
 
 // Redis 的发布订阅不区分数据库，频道名需要包含库号。
-func redisPrefix(client redis.UniversalClient) string {
-	db := 0
-	if c, ok := client.(*redis.Client); ok {
-		db = c.Options().DB
-	}
-	return "sinking-admin:" + strconv.Itoa(db) + ":"
+func redisPrefix() string {
+	return "sinking-admin:" + strconv.FormatInt(global.App.Redis.GetDb(), 10) + ":"
 }
 
 func receive(receiveDo func(MqMsg) bool, msg MqMsg) (ok bool) {

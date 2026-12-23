@@ -12,7 +12,8 @@
 | --- | --- | --- |
 | `server.mode` | `SERVER_MODE` | `release`，`dev` 打开调试模式 |
 | `server.host`、`server.port` | `SERVER_HOST`、`SERVER_PORT` | `0.0.0.0`、`1000` |
-| `mysql.host`、`mysql.port` | `MYSQL_HOST`、`MYSQL_PORT` | `127.0.0.1`、`3306` |
+| `mysql.master`、`mysql.slave` | `MYSQL_MASTER`、`MYSQL_SLAVE` | `127.0.0.1`、空字符串 |
+| `mysql.port` | `MYSQL_PORT` | `3306` |
 | `mysql.name` | `MYSQL_NAME` | `sinking_admin` |
 | `mysql.user`、`mysql.pwd` | `MYSQL_USER`、`MYSQL_PWD` | `root`、空密码 |
 | `redis.host`、`redis.port` | `REDIS_HOST`、`REDIS_PORT` | `127.0.0.1`、`6379` |
@@ -29,6 +30,50 @@ server:
 
 本地连接配置和业务配置分开保存。网站、界面、通道等业务数据通过后台管理，同一集群各节点读取同一 MySQL 库。
 
+## MySQL 和 Redis 节点配置
+
+多个 Admin 实例可以共用一个 MySQL 主库和一个 Redis 单机实例。需要分担数据库查询或接入已有 Redis Cluster 时，可分别调整两组地址。`mysql.master`、`mysql.slave` 和 `redis.host` 都是字符串，多个地址用英文逗号分隔。单个地址写成 `主机:端口` 时使用指定端口，只写主机时使用对应的 `port`。
+
+**单库和单机 Redis** 适合本地开发。下面只列地址字段，账号、密码和库名沿用现有配置。
+
+```yaml
+mysql:
+  master: "127.0.0.1"
+  slave: ""
+  port: 3306
+redis:
+  host: "127.0.0.1"
+  port: 6379
+  db: 0
+```
+
+**一主两从和 Redis Cluster** 适合已配置好 MySQL 复制和 Redis 集群的环境。以下示例中的主机名需要替换为应用能访问的地址。
+
+```yaml
+mysql:
+  master: "mysql-primary"
+  slave: "mysql-read-1,mysql-read-2:3307"
+  port: 3306
+redis:
+  host: "redis-1,redis-2,redis-3:6380"
+  port: 6379
+  db: 0
+```
+
+- MySQL 写入和事务走 `mysql-primary:3306`，普通查询在 `mysql-read-1:3306` 与 `mysql-read-2:3307` 间随机分配。留空 `slave` 时，普通查询也走主库。填写多个主库前，先确认它们可以对同一份数据提供写服务。详见 [MySQL 读写分离](util/database/README.md#读写分离)。
+- Redis 客户端通过 `redis-1:6379`、`redis-2:6379` 和 `redis-3:6380` 发现集群。多地址模式要求节点属于同一个 Redis Cluster，`redis.db` 只能为 `0`。应用还需要能访问集群返回的各节点地址。详见 [Redis 连接](util/redis/README.md#初始化与连接归属)。
+
+如果用环境变量覆盖文件，上面这组地址也可这样设置。
+
+```bash
+export MYSQL_MASTER="mysql-primary"
+export MYSQL_SLAVE="mysql-read-1,mysql-read-2:3307"
+export MYSQL_PORT=3306
+export REDIS_HOST="redis-1,redis-2,redis-3:6380"
+export REDIS_PORT=6379
+export REDIS_DB=0
+```
+
 ## 进程与停机顺序
 
 使用同一运行账户，在同一工作目录执行启停命令。前台用 `./server run`，按 `Ctrl+C` 或发送 `SIGTERM` 即可退出。后台用 `./server start`，用 `./server stop` 停止，或用 `./server restart` 等旧实例清理完资源后重新启动。
@@ -41,11 +86,11 @@ server:
 
 ## 多实例如何协作
 
-多个实例使用相同版本的程序、同一 MySQL 库和同一 Redis 逻辑库。每个实例使用自己的工作目录，同机部署时分配不同端口。保持节点时钟和时区一致，在负载均衡器上转发 HTTP 和 `/socket` 的 WebSocket 升级请求，覆盖客户端提供的来源 IP 头。网站、通道和用户配置由 MySQL 共享。
+多个实例使用相同版本的程序、相同的 MySQL 主从配置和同一套 Redis 数据。单机 Redis 的库号也要一致。每个实例使用自己的工作目录，同机部署时分配不同端口。保持节点时钟和时区一致，在负载均衡器上转发 HTTP 和 `/socket` 的 WebSocket 升级请求，覆盖客户端提供的来源 IP 头。网站、通道和用户配置由 MySQL 共享。
 
 JWT 签名密钥固定在 [`constant.JwtKey`](../../sinking-admin/server/app/constant/jwt.go)。同一集群使用相同的编译产物。密钥会随源码和可执行文件分发，请限制两者的访问权限。
 
-- 为应用分配独立 Redis 库，启用持久化并避免淘汰队列、锁和 ID 计数器。运行中不要清空该库。仪表盘保留各服务的统计字段，数值表示存活的单体实例数。
+- 不同环境应隔离 Redis 数据。单机可分配独立逻辑库，Redis Cluster 只使用 DB 0。启用持久化并避免淘汰队列、锁和 ID 计数器。运行中不要清空该库。仪表盘保留各服务的统计字段，数值表示存活的单体实例数。
 - 每个进程在首次接入时创建并复用一个 WebSocket Server，负责本进程接入的连接。同一会话可以打开多个页面，定向推送按节点转发一次，再分发给该节点上的所有对应连接。每条连接独立续期和注销。正常停机时先停止队列转发，再向本机连接发送 1001 关闭帧，3 秒后强制关闭剩余连接，等待路由清理后再释放 Redis。进程异常退出时，路由最多保留 5 分钟。
 - 每个节点加载计划任务，按任务、触发时刻和表达式去重入队。自动任务执行前校验当前表达式，按任务和触发时刻防止重复执行。禁止并发的任务执行期间持有可续期的 Redis 锁。任务变更通过广播通知，各节点每分钟从 MySQL 校对任务配置。脚本可能在任意节点执行，各节点需准备相同的运行环境。
 - Redis Streams 消费成功后确认，运行中的消费者会续期。空闲超过 30 秒的待处理消息可由其他节点接管，连续三次消费失败后转入对应的 `:dead` 流。WebSocket 实时通知和任务重载使用发布订阅。
@@ -76,6 +121,8 @@ done
 | 现象 | 优先检查 | 相关实现 |
 | --- | --- | --- |
 | 同一台机器上第二个进程提示已经运行 | 两个进程是否共用工作目录，端口是否重复 | [Daemon](util/daemon/README.md) |
+| MySQL 写入成功后立即查询仍是旧值 | 核对从库复制延迟。需要在同一事务内确认结果时，始终使用事务句柄 `tx` 查询 | [读写分离](util/database/README.md#读写分离) |
+| Redis 多地址连接失败 | 检查 `REDIS_DB=0`、地址是否属于同一个集群、节点公布的主机和端口是否可达 | [Redis 连接](util/redis/README.md#初始化与连接归属) |
 | 登录后切换实例需要再次登录 | 实例是否使用同一构建、同一 MySQL、相同 Redis 设置，机器时钟是否一致 | [JWT](util/jwt/README.md) |
 | 站点能访问，WebSocket 连不上 | 代理是否转发升级头与子协议，每次重连是否申请了新的连接凭证 | [连接过程](api.md) |
 | 换节点后本地文件无法预览或分片进度丢失 | 检查各节点的 `data/storage/` 是否挂载了同一共享目录，进程能否读写文件和分片工作区 | [多实例共享本地文件](#多实例共享本地文件) |

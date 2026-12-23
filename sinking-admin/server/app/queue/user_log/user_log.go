@@ -2,13 +2,12 @@ package user_log
 
 import (
 	"fmt"
-	"server/app/constant"
 	"server/app/model"
 	"server/app/util/queue"
 	"server/global"
 )
 
-const TopicName = constant.ServiceAdmin + "-user-log"
+const TopicName = "admin-user-log"
 
 // Task 用户操作日志消息。
 type Task struct {

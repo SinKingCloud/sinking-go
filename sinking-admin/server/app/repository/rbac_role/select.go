@@ -3,6 +3,8 @@ package rbac_role
 import (
 	"server/app/model"
 	"server/app/util/page"
+
+	"gorm.io/plugin/dbresolver"
 )
 
 // SelectByIds 根据ID集合查询角色
@@ -14,7 +16,7 @@ func (r *Repository) SelectByIds(ids []int64) ([]*model.RbacRole, error) {
 	err := r.Database.BatchExecute(ids, 1000, func(batch interface{}) error {
 		batchIds := batch.([]int64)
 		var roles []*model.RbacRole
-		err := r.Database.Db.
+		err := r.Database.Db.Clauses(dbresolver.Write).
 			Model(&model.RbacRole{}).
 			Where("id IN ?", batchIds).
 			Find(&roles).Error
@@ -33,7 +35,7 @@ func (r *Repository) SelectIdNameMap() (map[int64]string, error) {
 		Id   int64  `gorm:"column:id" json:"id"`
 		Name string `gorm:"column:name" json:"name"`
 	}
-	err := r.Database.Db.
+	err := r.Database.Db.Clauses(dbresolver.Write).
 		Model(&model.RbacRole{}).
 		Select("id", "name").
 		Order("id ASC").

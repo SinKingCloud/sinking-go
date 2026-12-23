@@ -2,23 +2,24 @@
 
 [文档库](../../../README.md) · [Sinking-Admin](../../README.md) · [工具包索引](../README.md) · [源码](../../../../sinking-admin/server/app/util/cache)
 
-使用 `server/app/util/cache` 中的 `cache.Interface` 读写字符串、计数或获取分布式锁。[bootstrap.LoadCache](../../../../sinking-admin/server/bootstrap/cache.go) 把同一个 [Redis 客户端](../redis/README.md) 注入 `global.App.Cache` 和 `global.App.Redis`。服务通常接收前者，见 [服务装配](../../../../sinking-admin/server/app/service/service.go)。需要传入请求上下文或区分未命中与连接错误时，使用后者的 `GetClient()`。
+使用 `server/app/util/cache` 中的 `cache.Interface` 读写字符串、计数或获取分布式锁。[bootstrap.LoadCache](../../../../sinking-admin/server/bootstrap/cache.go) 把同一个 [Redis 客户端](../redis/README.md) 注入 `global.App.Cache` 和 `global.App.Redis`。[服务装配](../../../../sinking-admin/server/app/service/service.go)将 `global.App.Cache` 作为 `cache.Interface` 传给业务服务。
 
-## 读写与过期
+## 缓存接口
 
 键名没有自动前缀，项目已有的键和有效期见 [缓存常量](../../../../sinking-admin/server/app/constant/cache.go)。`ttl int64` 的单位是**毫秒**。例如 30 秒写作 `(30 * time.Second).Milliseconds()`，直接转为 `int64` 得到的是纳秒数。
 
 | 方法 | Redis 实现的行为 |
 | --- | --- |
 | `Get(key) (string, bool)` | 只命中非空字符串。键不存在、值为空串或读取失败均返回 `"", false`。 |
-| `Take(key) (string, bool)` | 用 `GETDEL` 一次读取并删除字符串，命中规则同 `Get`。空字符串也会被删除。 |
 | `Set(key, value) bool` | 覆盖字符串并清除原有效期。 |
 | `SetWithExpire(key, value, ttl) bool` | 覆盖字符串并设置有效期，0 表示不过期。 |
-| `SetNxWithExpire(key, value, ttl) bool` | 仅在键不存在时写入。期限非正、键已存在或命令失败都返回 false。 |
 | `SetExpire(key, ttl) bool` | 修改已有键的有效期。非正期限会删除该键，键缺失或命令失败返回 false。 |
 | `Remember(key, fun, ttl) string` | 未命中时调用 `fun func() string`，尝试写回后返回结果。写入失败不影响返回值。 |
-| `Delete(keys ...string) bool` | 批量删除。无参数或键不存在也可以返回 true。 |
+| `Delete(keys ...string) bool` | 每批最多 500 个键。集群模式下通过管道发送单键删除命令。无参数或键不存在也可以返回 true。 |
 | `Inc(key) int` / `Dec(key) int` | 返回加减后的整数，缺失时从 0 开始。错误也返回 0，新键不自动过期。 |
+| `Lock(key string, ttl int64) bool` | 有效期必须为正。仅获取成功时返回 true 并开始自动续期。 |
+| `IsLock(key string) bool` | 检查键是否存在，不能判断持有者。 |
+| `UnLock(keys ...string) bool` | 由获得锁的客户端停止续期，核对持有者并释放指定的一个或多个锁。 |
 
 ## 示例
 
@@ -55,9 +56,8 @@ func TaskName(c cache.Interface, id int64, load func(int64) (string, error)) (st
 
 ## 一次性读取、去重与互斥
 
-- [验证码校验](../../../../sinking-admin/server/app/service/verify/captcha.go) 用 `Take` 取走一次性数据。即使后续校验失败，原值也已删除。
-- 在固定时间内只允许一次写入时用 `SetNxWithExpire`，参考 [计划任务执行标记](../../../../sinking-admin/server/app/service/task/queue.go)。`Inc` 再 `SetExpire` 会执行两条命令，有可能只完成第一条。
-- `unlock, ok := c.Lock(key, ttl)` 需要正期限。获取失败返回 `nil, false`，可能是锁被占用或 Redis 出错。成功后立即安排 `defer unlock()`。释放函数会停止自动续期并校验锁的持有者，见 [锁实现及示例](../redis/README.md)。
-- 锁与缓存共用键空间，建议使用独立的[锁键](../../../../sinking-admin/server/app/constant/lock.go)。`IsLock(key) bool` 只检查键是否存在，不能判断持有者。直接以 `Lock` 的结果为准，不要用 `Delete` 释放锁。
+- [滑块答案](../../../../sinking-admin/server/app/service/verify/captcha.go)和 [WebSocket 连接凭证](../../../../sinking-admin/server/app/service/socket/server.go)用 `SetWithExpire` 保存。校验时先用 `Lock` 锁定对应凭证，再调用 `Get` 和 `Delete`，返回时用 `UnLock` 释放锁。滑块用 `constant.LockVerify + cacheKey` 和 `constant.LockTimeVerify`，锁有效期为 10 秒。WebSocket 用 `constant.LockSocketToken + token` 和 `constant.LockTimeSocketToken`，锁有效期为 30 秒。完整示例见[滑块校验](../captcha/README.md)。
+- [任务消费者](../../../../sinking-admin/server/app/service/task/queue.go)执行前调用队列的 [MarkRun(runId)](../../../../sinking-admin/server/app/queue/task/task.go)。同一执行编号在一小时内重复投递时返回 `false, nil`，消费者跳过本次执行。Redis 命令失败时返回错误。
+- 锁与缓存共用键空间，请使用独立的[锁键](../../../../sinking-admin/server/app/constant/lock.go)。直接检查 `c.Lock(key, ttl)` 的返回值，成功后立即安排 `defer c.UnLock(key)`。多个锁可用同一客户端调用 `c.UnLock(keys...)` 一起释放。不要用 `Delete` 释放锁，见[单锁示例](../redis/README.md#示例)和[批量释放](../redis/README.md#批量释放)。
 
 接口定义见 [cache.go](../../../../sinking-admin/server/app/util/cache/cache.go)。共享连接由 [bootstrap.Close](../../../../sinking-admin/server/bootstrap/bootstrap.go) 统一关闭。

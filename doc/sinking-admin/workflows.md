@@ -13,7 +13,7 @@
 | 页面标识 | `admin.system.cron` | [前端页面定义](../../sinking-admin/web/src/utils/permission.ts) |
 | 控件标识 | `admin.system.cron:list` | 同一文件中的列表操作 |
 | 接口路径 | `/admin/cron/list` | [HTTP 路由](../../sinking-admin/server/app/http/route/app.go) |
-| 权限编码 | `admin:cron:list` | [权限注册表](../../sinking-admin/server/app/service/rbac/register.go) |
+| 权限编码 | `admin:cron:list` | [RBAC 服务](../../sinking-admin/server/app/service/rbac/register.go)根据完整路由路径生成 |
 
 **1. 核对权限。** 通过 `/admin/permission/list` 查询 `{"code":"admin:cron:list","page":1}`，确认路径与权限编码对应。启动时只同步内置接口权限，页面和控件由业务自行配置。
 
@@ -36,7 +36,7 @@
 }
 ```
 
-**4. 选中页面与控件。** 用 `/admin/role/menu` 获取可授权的树。假设控件 ID 为 `13`，在 `/admin/role/create` 中提交 `{"name":"任务查看员","status":0,"menu_ids":[12,13]}`。然后在 `/admin/role/list` 查询角色 ID。
+**4. 选中页面与控件。** 用 `/admin/role/menu` 获取可授权的树。假设控件 ID 为 `13`，在 `/admin/role/create` 中提交 `{"name":"任务查看员","status":1,"menu_ids":[12,13]}`，先创建禁用角色。创建接口对整数 `status` 使用 `required` 校验，直接传 `0` 会被判为空。通过 `/admin/role/list` 查到角色 ID 后，例如 `3`，向 `/admin/role/update` 提交 `{"id":3,"status":"0"}` 启用角色。
 
 **5. 分配给测试管理员。** 例如测试管理员 ID 为 `7`，新角色 ID 为 `3`，通过 `/admin/master/role` 提交 `{"id":7,"role_ids":[3]}`。该操作提交完整角色集合，已有角色需要一起传入。使用普通测试管理员验证，超级管理员会直接通过权限检查。
 

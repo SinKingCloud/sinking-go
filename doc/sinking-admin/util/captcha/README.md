@@ -10,7 +10,7 @@
 
 [验证码接口](../../../../sinking-admin/server/app/http/controller/auth/captcha.go) 要求请求参数 `token` 长度为 16，并通过响应中的 `data.key` 返回该标识。[登录接口](../../../../sinking-admin/server/app/http/controller/auth/login.go) 要求同时提交账号信息、同一个 `token` 和最终坐标 `captcha_x`、`captcha_y`。
 
-本例用 `id` 表示验证码标识，`store` 是已初始化的 [缓存接口](../cache/README.md)。
+本例用 `id` 表示验证码标识。生成时用 [缓存接口](../cache/README.md) `store` 保存答案，校验时先按验证码标识加锁，读取并删除答案后再比对坐标。两步复用[验证服务](../../../../sinking-admin/server/app/service/verify/verify.go)注入的 `cache.Interface`。
 
 ```go
 package example
@@ -47,8 +47,14 @@ func CreateSlide(store cache.Interface, id string) (map[string]any, error) {
 }
 
 func CheckSlideAnswer(store cache.Interface, id string, x, y int) bool {
-	raw, ok := store.Take(constant.CacheNameWithCaptcha + id)
-	if !ok {
+	cacheKey := constant.CacheNameWithCaptcha + id
+	lockKey := constant.LockVerify + cacheKey
+	if !store.Lock(lockKey, constant.LockTimeVerify) {
+		return false
+	}
+	defer store.UnLock(lockKey)
+	raw, exists := store.Get(cacheKey)
+	if !exists || !store.Delete(cacheKey) {
 		return false
 	}
 	var block *slide.Block
@@ -60,7 +66,7 @@ func CheckSlideAnswer(store cache.Interface, id string, x, y int) bool {
 ```
 
 - `CheckSlide(x, y, block)` 要求横、纵坐标与目标的偏差各不超过 4 像素。`block == nil` 时返回 `false`。请提交滑块在原图中的最终坐标，缩放显示后须换算回原图像素。
-- [缓存常量](../../../../sinking-admin/server/app/constant/cache.go) 使用 `Captcha_` 前缀，有效期 600000 毫秒（10 分钟）。写入失败时不返回图片。[Redis](../redis/README.md) 的 `Take` 通过 `GETDEL` 一次性取出并删除答案，即使答错也要重新获取验证码。
+- [缓存常量](../../../../sinking-admin/server/app/constant/cache.go) 使用 `Captcha_` 前缀，有效期 600000 毫秒（10 分钟）。写入失败时不返回图片。答案在比对坐标前删除，即使答错也要重新获取验证码。获取锁失败、键过期、读取或删除失败时，校验返回 `false`。
 - 导入包时自动加载滑块资源。若加载背景或图块失败，初始化会提前返回，生成器可能未就绪。正常生成过程中的失败通过 `GenSlide` 的 `error` 返回，勿缓存失败结果。
 
 源码见 [slider.go](../../../../sinking-admin/server/app/util/captcha/slider.go)。

@@ -6,8 +6,8 @@ import (
 	repositoryAdmin "server/app/repository/admin"
 	repositoryAdminConfig "server/app/repository/admin_config"
 	repositoryAdminLog "server/app/repository/admin_log"
-	repositoryAdminRole "server/app/repository/admin_role"
 	repositoryAdminSession "server/app/repository/admin_session"
+	repositoryRbacUserRole "server/app/repository/rbac_user_role"
 	repositoryUserSession "server/app/repository/user_session"
 	serviceRbac "server/app/service/rbac"
 	serviceTask "server/app/service/task"
@@ -17,8 +17,6 @@ import (
 	"server/app/util/page"
 	"server/app/util/queue"
 	"sync"
-
-	"github.com/redis/go-redis/v9"
 )
 
 // Service service接口
@@ -32,7 +30,7 @@ type Service interface {
 	UpdateUser(id int64, data *repositoryAdmin.UpdateAdmin) error                                                     // 更新管理员
 	UpdateAccount(account string, password string) error                                                              // 重置超级管理员账号或密码
 	DeleteUser(id int64) error                                                                                        // 删除管理员
-	AssignRoleToUser(userId int64, roleIds []int64) error                                                             // 分配管理员角色
+	AssignRole(userId int64, roleIds []int64) error                                                                   // 分配管理员角色
 	SelectLog(where *repositoryAdminLog.SelectAdminLog, queryPage *page.Query) (*page.Result[*model.AdminLog], error) // 查询操作日志
 	CreateLog(userId int64, requestId string, requestIp string, types int, title string, content string) error        // 创建操作日志
 
@@ -51,12 +49,11 @@ type service struct {
 	repositoryAdminSession repositoryAdminSession.Interface
 	repositoryAdminLog     repositoryAdminLog.Interface
 	repositoryAdminConfig  repositoryAdminConfig.Interface
-	repositoryAdminRole    repositoryAdminRole.Interface
+	repositoryRbacUserRole repositoryRbacUserRole.Interface
 	verifyService          serviceVerify.Service
 	rbacService            serviceRbac.Service
 	database               *database.Database
 	cache                  cache.Interface
-	client                 redis.UniversalClient
 	logQueue               *queue.UnicastClient[*queueUserLog.Task]
 	lifecycle              sync.Mutex
 	closed                 bool
@@ -65,18 +62,17 @@ type service struct {
 }
 
 // NewService 实例化service
-func NewService(repositoryAdmin repositoryAdmin.Interface, repositoryAdminSession repositoryAdminSession.Interface, repositoryAdminLog repositoryAdminLog.Interface, repositoryAdminConfig repositoryAdminConfig.Interface, repositoryAdminRole repositoryAdminRole.Interface, verifyService serviceVerify.Service, rbacService serviceRbac.Service, taskService serviceTask.Service, database *database.Database, cache cache.Interface, client redis.UniversalClient, logQueue *queue.UnicastClient[*queueUserLog.Task]) *service {
+func NewService(repositoryAdmin repositoryAdmin.Interface, repositoryAdminSession repositoryAdminSession.Interface, repositoryAdminLog repositoryAdminLog.Interface, repositoryAdminConfig repositoryAdminConfig.Interface, repositoryRbacUserRole repositoryRbacUserRole.Interface, verifyService serviceVerify.Service, rbacService serviceRbac.Service, taskService serviceTask.Service, database *database.Database, cache cache.Interface, logQueue *queue.UnicastClient[*queueUserLog.Task]) *service {
 	ins := &service{
 		repositoryAdmin:        repositoryAdmin,
 		repositoryAdminSession: repositoryAdminSession,
 		repositoryAdminLog:     repositoryAdminLog,
 		repositoryAdminConfig:  repositoryAdminConfig,
-		repositoryAdminRole:    repositoryAdminRole,
+		repositoryRbacUserRole: repositoryRbacUserRole,
 		verifyService:          verifyService,
 		rbacService:            rbacService,
 		database:               database,
 		cache:                  cache,
-		client:                 client,
 		logQueue:               logQueue,
 	}
 	if logQueue != nil {

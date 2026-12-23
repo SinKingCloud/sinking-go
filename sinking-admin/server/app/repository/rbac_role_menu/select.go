@@ -1,11 +1,15 @@
 package rbac_role_menu
 
-import "server/app/model"
+import (
+	"server/app/model"
+
+	"gorm.io/plugin/dbresolver"
+)
 
 // SelectMenuIdsByRoleId 根据角色ID查询菜单ID集合
 func (r *Repository) SelectMenuIdsByRoleId(roleId int64) ([]int64, error) {
 	var menuIds []int64
-	err := r.Database.Db.
+	err := r.Database.Db.Clauses(dbresolver.Write).
 		Model(&model.RbacRoleMenu{}).
 		Distinct("menu_id").
 		Where("role_id = ?", roleId).
@@ -24,7 +28,7 @@ func (r *Repository) SelectRoleIdsByMenuIds(menuIds []int64) (roleIds []int64, e
 	roleIdMap := make(map[int64]struct{}, len(menuIds))
 	err = r.Database.BatchExecute(menuIds, 1000, func(batch interface{}) error {
 		var batchRoleIds []int64
-		if err := r.Database.Db.
+		if err := r.Database.Db.Clauses(dbresolver.Write).
 			Model(&model.RbacRoleMenu{}).
 			Distinct("role_id").
 			Where("menu_id IN ?", batch.([]int64)).

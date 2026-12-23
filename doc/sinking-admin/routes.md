@@ -32,7 +32,7 @@
 
 ## Admin
 
-管理后台需要管理员登录。下表同时列出启动时注册的 RBAC 权限编码。横线表示该路径未列入 [内置权限表](../../sinking-admin/server/app/service/rbac/register.go)，具体校验见控制器与中间件。
+管理后台需要管理员登录。[后台路由](../../sinking-admin/server/app/http/route/app.go) 在 `loadAdminRoute` 中用 `ANY(路径, 名称, 控制器)` 定义路由和权限。权限异步写入数据库。RBAC 按路径查询权限记录，查不到记录时允许所有已登录管理员访问。表中的横线表示该路由未自动注册权限。手动为该路径添加权限后，RBAC 同样会按权限编码检查角色。
 
 ### /admin/config
 

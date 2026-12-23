@@ -30,12 +30,10 @@ func loadErrorHandle(s *sinking_web.Engine) {
 	})
 }
 
-// Init 注册路由并同步绑定端口，监听失败时不启动后台任务。
+// Init 创建引擎并同步绑定端口，监听失败时不启动后台任务。
 func Init() (*Server, error) {
 	r := sinking_web.Default()
 	r.SetDebugMode(global.App.IsDebug())
-	loadErrorHandle(r)
-	loadApp(r)
 	host, port := global.App.ServerAddr()
 	listener, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {

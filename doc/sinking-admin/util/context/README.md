@@ -32,7 +32,7 @@ func Preview(c *appctx.Context) {
 }
 ```
 
-在 [应用路由](../../../../sinking-admin/server/app/http/route/app.go) 的 `loadApp` 中，调用 `loadStaticRoute(s)` 前用 `example.Register(s)` 注册路由。`HandleFunc` 把接收 `*appctx.Context` 的控制器或中间件适配给 Web 框架。已有 `*sinking_web.Context` 时可用 `appctx.New(c)` 包装，两者共享同一请求。
+在 [应用路由](../../../../sinking-admin/server/app/http/route/app.go) 的 `LoadRoutes` 中，调用 `loadStaticRoute(r)` 前用 `example.Register(r)` 注册路由。`HandleFunc` 把接收 `*appctx.Context` 的控制器或中间件适配给 Web 框架。已有 `*sinking_web.Context` 时可用 `appctx.New(c)` 包装，两者共享同一请求。
 
 ## 绑定与校验
 

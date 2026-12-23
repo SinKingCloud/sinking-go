@@ -21,7 +21,7 @@ func (s *service) DeleteUser(id int64) error {
 	uidStr := strconv.FormatInt(id, 10)
 	var tokens []string
 	err := s.database.Transaction(func(tx *gorm.DB) error {
-		err := s.repositoryAdminRole.DeleteByUserId(id, tx)
+		err := s.repositoryRbacUserRole.DeleteByUserId(id, tx)
 		if err != nil {
 			return errors.Join(errors.New("删除用户角色关联失败"), err)
 		}
@@ -47,7 +47,10 @@ func (s *service) DeleteUser(id int64) error {
 		return err
 	}
 	s.clearSessionCache(tokens...)
-	s.rbacService.ClearUserRoleCache(id)
-	s.cache.Delete(constant.CacheNameWithAdminUserInfo+uidStr, constant.CacheNameWithAdminUserVerify+uidStr)
+	s.cache.Delete(
+		constant.CacheNameWithAdminUserInfo+uidStr,
+		constant.CacheNameWithUserRoles+uidStr,
+		constant.CacheNameWithAdminUserVerify+uidStr,
+	)
 	return nil
 }

@@ -6,21 +6,50 @@
 
 ## 初始化
 
-[bootstrap.LoadDatabase](../../../../sinking-admin/server/bootstrap/database.go) 从[本地配置](../../../../sinking-admin/server/bootstrap/conf.go) 读取 `mysql.host`、`mysql.port`、`mysql.user`、`mysql.pwd`、`mysql.name`。表结构见 [MySQL 脚本](../../../../sinking-admin/server/public/sql/install.sql)。构造函数只建立连接，不会自动建表。
+[bootstrap.LoadDatabase](../../../../sinking-admin/server/bootstrap/database.go) 读取 `mysql.master`、`mysql.slave`、`mysql.port`、`mysql.user`、`mysql.pwd`、`mysql.name`。配置文件和环境变量示例见 [MySQL 和 Redis 节点配置](../../operations.md#mysql-和-redis-节点配置)。构造函数只建立连接，不会自动执行[建表脚本](../../../../sinking-admin/server/public/sql/install.sql)。
 
-`NewMysql(host, port, user, pwd, database string) *Database` 接收一个主机和独立的端口字符串。独立工具自行创建连接时，先检查 `db.DbError`，成功后再使用 `db.Db`（`*gorm.DB`）。连接失败时 `Db` 也可能非空。
+`NewMysql(master, slave []string, port, user, pwd, database string) *Database` 接收主库和从库地址列表。至少配置一个可写主库，只有一个数据库时可给 `slave` 传 `nil`。各节点共用账号、密码和库名，地址自带端口时优先使用该端口。
+
+下例供独立工具连接一主两从的开发环境。连接成功后由调用方在使用结束时调用 `db.Close()`。服务内部直接复用已有实例。
+
+```go
+package example
+
+import (
+	"errors"
+	"server/app/util/database"
+)
+
+func Open(user, password string) (*database.Database, error) {
+	db := database.NewMysql(
+		[]string{"mysql-primary"},
+		[]string{"mysql-read-1", "mysql-read-2:3307"},
+		"3306", user, password, "sinking_admin",
+	)
+	if db.DbError != nil {
+		return nil, errors.Join(db.DbError, db.Close())
+	}
+	return db, nil
+}
+```
+
+## 读写分离
+
+GORM 的 `dbresolver.RandomPolicy` 在对应节点中随机选择连接。新增、修改、删除和默认事务走主库，普通查询走从库。未配置从库时，普通查询也使用主库。多个主库需要在数据库侧提前配置好可写和数据同步，应用只负责选择连接。
+
+例如保存角色后立即核对关联，异步复制可能导致从库暂时查不到新记录。在事务里用同一个 `tx` 完成读写。如果在事务外需要直接查询主库，可在查询前加 `db.Db.Clauses(dbresolver.Write)`，其中 `dbresolver` 来自 `gorm.io/plugin/dbresolver`。
 
 | 设置 | 默认行为 |
 | --- | --- |
 | 连接 | 通过 TCP 连接，拨号超时 10 秒，字符集为 `utf8mb4`。 |
 | 时间 | `ParseTime=true`，按 `time.Local` 读取日期和时间。 |
 | 更新行数 | `ClientFoundRows=true`，UPDATE 的 `RowsAffected` 按匹配行计数，即使字段值未变化也可能大于 0。 |
-| 连接池 | 最多 50 个打开连接、10 个空闲连接，最长生命周期 10 分钟。 |
+| 连接池 | 每个 Admin 实例为每个 MySQL 节点分别设置最多 50 个打开连接、10 个空闲连接，连接最长生命周期 10 分钟。 |
 | 日志 | GORM 日志级别为 `Silent`。查询和写入后要检查 `.Error`。 |
 
-## 示例
+## 分批写入示例
 
-[管理员角色仓储](../../../../sinking-admin/server/app/repository/admin_role/create.go) 在同一事务中分批写入多条关联。以下函数接收已经初始化的数据库，每批最多 200 条。如果某批插入失败，例如主键重复，事务会回滚此前的批次。
+[RBAC 用户角色仓储](../../../../sinking-admin/server/app/repository/rbac_user_role/create.go) 在同一事务中分批写入多条关联。以下函数接收已经初始化的数据库，每批最多 200 条。如果某批插入失败，例如主键重复，事务会回滚此前的批次。
 
 ```go
 package example
@@ -32,13 +61,13 @@ import (
 	"gorm.io/gorm"
 )
 
-func SaveRoles(db *database.Database, roles []*model.AdminRole) error {
+func SaveRoles(db *database.Database, roles []*model.RbacUserRole) error {
 	if len(roles) == 0 {
 		return nil
 	}
 	return db.Transaction(func(tx *gorm.DB) error {
 		return db.BatchExecute(roles, 200, func(batch interface{}) error {
-			rows := batch.([]*model.AdminRole)
+			rows := batch.([]*model.RbacUserRole)
 			return tx.Create(&rows).Error
 		})
 	})
@@ -50,6 +79,6 @@ func SaveRoles(db *database.Database, roles []*model.AdminRole) error {
 - `Transaction(func(tx *gorm.DB) error) error` 由 GORM 管理事务。回调返回 nil 时尝试提交，返回错误时回滚。调用方还需检查事务返回的错误。接收者或 `Db` 为 nil 时返回 `gorm.ErrInvalidDB`。事务内所有读写都使用 `tx`，通过外层 `db.Db` 发出的语句不在该事务内。
 - `BatchExecute(slice interface{}, batchSize int, fn func(interface{}) error) error` 按原顺序同步处理，最后一批可以不足指定大小。`batchSize <= 0` 时取 1000。非切片、切片指针或空切片直接返回 nil，不执行回调。
 - 每批保留原切片类型并共用底层数组。任一批返回错误即停止，`BatchExecute` 自身不会回滚已完成的操作。分批更新可参考 [文件状态更新](../../../../sinking-admin/server/app/repository/file/update.go)。
-- `Close() error` 关闭底层 SQL 连接池，接收者、`Db` 或 `Db.Config` 为 nil 时直接返回 nil。独立创建的实例由创建方关闭，也要处理连接失败时的清理。共享实例由 [bootstrap.Close](../../../../sinking-admin/server/bootstrap/bootstrap.go) 在退出时统一释放。
+- `Close() error` 关闭默认连接池和主从连接池，复用的连接池只关闭一次。独立创建的实例由创建方关闭。共享实例由 [bootstrap.Close](../../../../sinking-admin/server/bootstrap/bootstrap.go) 在退出时统一释放。
 
 源码见 [database.go](../../../../sinking-admin/server/app/util/database/database.go) 和 [mysql.go](../../../../sinking-admin/server/app/util/database/mysql.go)。分页查询见 [repository](../repository/README.md)。

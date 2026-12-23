@@ -6,10 +6,11 @@ import (
 	"strconv"
 )
 
-// clearCacheWithPermissions 清理权限缓存
+// clearCacheWithPermissions 清理权限枚举和对应路径的缓存
 func (s *service) clearCacheWithPermissions(paths []string) {
 	pathMap := make(map[string]struct{}, len(paths))
-	keys := make([]string, 0, len(paths))
+	keys := make([]string, 0, len(paths)+1)
+	keys = append(keys, constant.CacheNameWithPermissionEnum)
 	for _, path := range paths {
 		if path == "" {
 			continue
@@ -20,9 +21,7 @@ func (s *service) clearCacheWithPermissions(paths []string) {
 		pathMap[path] = struct{}{}
 		keys = append(keys, constant.CacheNameWithPermission+path)
 	}
-	if len(keys) > 0 {
-		s.cache.Delete(keys...)
-	}
+	s.cache.Delete(keys...)
 }
 
 // clearCacheWithRolePermissions 清理角色权限缓存
@@ -63,10 +62,22 @@ func (s *service) clearCacheWithRoleMenus(roleIds []int64) {
 	}
 }
 
-// ClearUserRoleCache 分配角色或删除用户的事务提交后清理角色缓存。
-func (s *service) ClearUserRoleCache(userId int64) {
-	if userId > 0 {
-		s.cache.Delete(constant.CacheNameWithUserRoles + strconv.FormatInt(userId, 10))
+// clearCacheWithUserRoles 清理用户角色缓存
+func (s *service) clearCacheWithUserRoles(userIds []int64) {
+	userMap := make(map[int64]struct{}, len(userIds))
+	keys := make([]string, 0, len(userIds))
+	for _, userId := range userIds {
+		if userId <= 0 {
+			continue
+		}
+		if _, ok := userMap[userId]; ok {
+			continue
+		}
+		userMap[userId] = struct{}{}
+		keys = append(keys, constant.CacheNameWithUserRoles+strconv.FormatInt(userId, 10))
+	}
+	if len(keys) > 0 {
+		s.cache.Delete(keys...)
 	}
 }
 
@@ -86,38 +97,19 @@ func (s *service) clearCacheWithMenus(menus []*model.RbacMenu) {
 			}
 		}
 		if item.Id > 0 {
-			cacheKey := constant.CacheNameWithMenus + "_list_" + strconv.FormatInt(item.Id, 10)
+			cacheKey := constant.CacheNameWithMenuList + strconv.FormatInt(item.Id, 10)
 			if _, ok := keyMap[cacheKey]; !ok {
 				keyMap[cacheKey] = struct{}{}
 				keys = append(keys, cacheKey)
 			}
 		}
 		if item.ParentId > 0 {
-			cacheKey := constant.CacheNameWithMenus + "_list_" + strconv.FormatInt(item.ParentId, 10)
+			cacheKey := constant.CacheNameWithMenuList + strconv.FormatInt(item.ParentId, 10)
 			if _, ok := keyMap[cacheKey]; !ok {
 				keyMap[cacheKey] = struct{}{}
 				keys = append(keys, cacheKey)
 			}
 		}
-	}
-	if len(keys) > 0 {
-		s.cache.Delete(keys...)
-	}
-}
-
-// clearCacheWithEnums 清理枚举缓存
-func (s *service) clearCacheWithEnums(names []string) {
-	nameMap := make(map[string]struct{}, len(names))
-	keys := make([]string, 0, len(names))
-	for _, name := range names {
-		if name == "" {
-			continue
-		}
-		if _, ok := nameMap[name]; ok {
-			continue
-		}
-		nameMap[name] = struct{}{}
-		keys = append(keys, constant.CacheNameWithEnum+name)
 	}
 	if len(keys) > 0 {
 		s.cache.Delete(keys...)

@@ -5,7 +5,6 @@ import (
 	repositoryAdmin "server/app/repository/admin"
 	repositoryAdminConfig "server/app/repository/admin_config"
 	repositoryAdminLog "server/app/repository/admin_log"
-	repositoryAdminRole "server/app/repository/admin_role"
 	repositoryAdminSession "server/app/repository/admin_session"
 	repositoryConfig "server/app/repository/config"
 	repositoryFile "server/app/repository/file"
@@ -21,6 +20,7 @@ import (
 	repositoryRbacPermission "server/app/repository/rbac_permission"
 	repositoryRbacRole "server/app/repository/rbac_role"
 	repositoryRbacRoleMenu "server/app/repository/rbac_role_menu"
+	repositoryRbacUserRole "server/app/repository/rbac_user_role"
 	repositoryTask "server/app/repository/task"
 	repositoryTaskLog "server/app/repository/task_log"
 	repositoryUser "server/app/repository/user"
@@ -60,7 +60,6 @@ func Init() {
 	adminRepository := repositoryAdmin.NewRepository(database)
 	adminConfigRepository := repositoryAdminConfig.NewRepository(database)
 	adminLogRepository := repositoryAdminLog.NewRepository(database)
-	adminRoleRepository := repositoryAdminRole.NewRepository(database)
 	adminSessionRepository := repositoryAdminSession.NewRepository(database)
 	configRepository := repositoryConfig.NewRepository(database)
 	fileRepository := repositoryFile.NewRepository(database)
@@ -76,6 +75,7 @@ func Init() {
 	rbacPermissionRepository := repositoryRbacPermission.NewRepository(database)
 	rbacRoleRepository := repositoryRbacRole.NewRepository(database)
 	rbacRoleMenuRepository := repositoryRbacRoleMenu.NewRepository(database)
+	rbacUserRoleRepository := repositoryRbacUserRole.NewRepository(database)
 	taskRepository := repositoryTask.NewRepository(database)
 	taskLogRepository := repositoryTaskLog.NewRepository(database)
 	userRepository := repositoryUser.NewRepository(database)
@@ -87,8 +87,8 @@ func Init() {
 	Config = serviceConfig.NewService(configRepository, adminConfigRepository, userConfigRepository, cache)
 	Task = serviceTask.NewService(taskLogRepository, taskRepository, cache, database, queue.Task, queue.Reload, queue.Log)
 	Verify = serviceVerify.NewService(adminRepository, userRepository, Config, cache)
-	Rbac = serviceRbac.NewService(adminRoleRepository, rbacRoleRepository, rbacRoleMenuRepository, rbacMenuRepository, rbacMenuPermissionRepository, rbacPermissionRepository, database, cache)
-	Admin = serviceAdmin.NewService(adminRepository, adminSessionRepository, adminLogRepository, adminConfigRepository, adminRoleRepository, Verify, Rbac, Task, database, cache, global.App.Redis.GetClient(), queue.UserLog)
+	Rbac = serviceRbac.NewService(rbacUserRoleRepository, rbacRoleRepository, rbacRoleMenuRepository, rbacMenuRepository, rbacMenuPermissionRepository, rbacPermissionRepository, database, cache)
+	Admin = serviceAdmin.NewService(adminRepository, adminSessionRepository, adminLogRepository, adminConfigRepository, rbacUserRoleRepository, Verify, Rbac, Task, database, cache, queue.UserLog)
 	Socket = serviceSocket.NewService(userSessionRepository, cache, queue.Socket)
 	User = serviceUser.NewService(userRepository, userRealAuthRepository, userMessageRepository, userSessionRepository, Verify, Config, Socket, Task, database, cache, queue.Message)
 	Storage = serviceStorage.NewService(fileChannelRepository, fileSceneRepository, fileRepository, cache)

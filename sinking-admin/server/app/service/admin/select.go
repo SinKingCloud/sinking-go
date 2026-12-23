@@ -23,7 +23,7 @@ func (s *service) SelectUser(where *repositoryAdmin.SelectAdmin, queryPage *page
 	for _, item := range list {
 		userIds = append(userIds, item.Id)
 	}
-	items, err := s.repositoryAdminRole.SelectByUserIds(userIds)
+	items, err := s.repositoryRbacUserRole.SelectByUserIds(userIds)
 	if err != nil {
 		return nil, err
 	}

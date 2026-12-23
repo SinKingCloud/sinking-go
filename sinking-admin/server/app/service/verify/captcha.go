@@ -39,9 +39,14 @@ func (s *service) GetCaptcha(key string) (map[string]interface{}, error) {
 
 // CheckCaptcha 判断滑块验证码是否正确
 func (s *service) CheckCaptcha(key string, x int, y int) bool {
-	value, exists := s.cache.Take(constant.CacheNameWithCaptcha + key)
-
-	if !exists {
+	cacheKey := constant.CacheNameWithCaptcha + key
+	lockKey := constant.LockVerify + cacheKey
+	if !s.cache.Lock(lockKey, constant.LockTimeVerify) {
+		return false
+	}
+	defer s.cache.UnLock(lockKey)
+	value, exists := s.cache.Get(cacheKey)
+	if !exists || !s.cache.Delete(cacheKey) {
 		return false
 	}
 	var dct *slide.Block

@@ -1,4 +1,4 @@
-package admin_role
+package rbac_user_role
 
 import (
 	"server/app/model"
@@ -14,7 +14,7 @@ func (r *Repository) DeleteByUserId(userId int64, tx ...*gorm.DB) error {
 	execute := func(db *gorm.DB) error {
 		return db.
 			Where("user_id = ?", userId).
-			Delete(&model.AdminRole{}).Error
+			Delete(&model.RbacUserRole{}).Error
 	}
 	if len(tx) > 0 && tx[0] != nil {
 		return execute(tx[0])
@@ -31,7 +31,7 @@ func (r *Repository) DeleteByUserIds(userIds []int64, tx ...*gorm.DB) error {
 		return r.Database.BatchExecute(userIds, 1000, func(batch interface{}) error {
 			return db.
 				Where("user_id IN ?", batch.([]int64)).
-				Delete(&model.AdminRole{}).Error
+				Delete(&model.RbacUserRole{}).Error
 		})
 	}
 	if len(tx) > 0 && tx[0] != nil {

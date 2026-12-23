@@ -2,12 +2,11 @@ package reload
 
 import (
 	"fmt"
-	"server/app/constant"
 	"server/app/util/queue"
 	"server/global"
 )
 
-const TopicName = constant.ServiceCron + "-reload"
+const TopicName = "cron-reload"
 
 // Message 计划任务重载通知
 type Message struct{}

@@ -21,7 +21,7 @@
 ## 目录分工
 
 - [app/http/route](../../sinking-admin/server/app/http/route/app.go) 注册各模块路由。个人资料与账户安全使用同一组控制器，登录中间件按入口选择前台或后台账号。
-- [app/service](../../sinking-admin/server/app/service/service.go) 按业务职责组织。同一业务流程涉及的多表操作共享事务和锁。管理员分配角色时调用 `service.Admin.AssignRoleToUser`，后台中间件通过 `service.Rbac.CheckUserHasPermission` 校验接口访问权限。
+- [app/service](../../sinking-admin/server/app/service/service.go) 按业务职责组织。同一业务流程涉及的多表操作共享事务和锁。分配角色时，`service.Admin.AssignRole` 先锁定管理员，从主库确认账号存在，再由 `service.Rbac.AssignRoleToUser` 锁定相关角色，在事务中更新角色关联。后台中间件通过 `service.Rbac.CheckUserHasPermission` 校验接口访问权限。
 - [app/repository](../../sinking-admin/server/app/repository) 按表划分，26 张表对应 26 个仓储和 26 个[模型](../../sinking-admin/server/app/model)。例如 `config`、`admin_config` 和 `user_config` 分别读写系统、管理员和前台用户配置，三个仓储都注入 Config。
 - [bootstrap](../../sinking-admin/server/bootstrap) 加载本地配置，初始化日志，管理 MySQL 和 Redis 连接。
 - [app/queue](../../sinking-admin/server/app/queue) 定义业务消息，[app/util/queue](../../sinking-admin/server/app/util/queue) 封装 Redis Streams 与发布订阅。
@@ -45,19 +45,23 @@ Pay、User 和 Admin 在初始化时分别调用 `taskService.Register`，注册
 
 ## 数据表
 
-[建表脚本](../../sinking-admin/server/public/sql/install.sql) 沿用 Panel 的命名习惯，统一使用 `cloud_` 前缀，按业务归属命名。例如 `cloud_rbac_roles` 保存角色定义，`cloud_admin_roles` 保存管理员与角色的关联。仓储目录和模型文件使用去掉 `cloud_` 后的单数形式。
+[建表脚本](../../sinking-admin/server/public/sql/install.sql) 沿用 Panel 的命名习惯，统一使用 `cloud_` 前缀，按业务归属命名。例如 `cloud_rbac_roles` 保存角色定义，`cloud_rbac_user_roles` 保存管理员与角色的关联。仓储目录和模型文件使用去掉 `cloud_` 后的单数形式。
 
 | 业务 | 表名 |
 | --- | --- |
 | 系统配置 | `cloud_configs` |
-| 管理员 | `cloud_admins`、`cloud_admin_configs`、`cloud_admin_sessions`、`cloud_admin_logs`、`cloud_admin_roles` |
-| 角色、菜单和权限 | `cloud_rbac_roles`、`cloud_rbac_role_menus`、`cloud_rbac_menus`、`cloud_rbac_menu_permissions`、`cloud_rbac_permissions` |
+| 管理员 | `cloud_admins`、`cloud_admin_configs`、`cloud_admin_sessions`、`cloud_admin_logs` |
+| RBAC 角色、菜单和权限 | `cloud_rbac_roles`、`cloud_rbac_user_roles`、`cloud_rbac_role_menus`、`cloud_rbac_menus`、`cloud_rbac_menu_permissions`、`cloud_rbac_permissions` |
 | 前台用户 | `cloud_users`、`cloud_user_sessions`、`cloud_user_configs`、`cloud_user_messages`、`cloud_user_real_auths` |
 | 计划任务 | `cloud_tasks`、`cloud_task_logs` |
 | 文件存储 | `cloud_files`、`cloud_file_channels`、`cloud_file_scenes` |
 | 支付和账户余额 | `cloud_pay_channels`、`cloud_pay_orders`、`cloud_pay_order_logs`、`cloud_pay_balances`、`cloud_pay_balance_logs` |
 
-服务启动时按权限编码批量注册新增或变更的接口权限，多个实例可同时启动。启动时不自动建表、创建超级管理员或生成默认菜单。
+后台路由加载完成后调用 [RegisterPermissions](../../sinking-admin/server/app/service/rbac/register.go)。该方法在内部启动一个 goroutine，拿到 Redis 分布式锁的实例按编码批量新增或更新权限，保留原有 ID 和创建时间，并清理新旧路径及权限枚举的缓存。其他实例跳过本次注册。
+
+后台请求先校验管理员登录状态，超级管理员直接通过权限检查。对其他管理员，RBAC 按完整路径查权限。没有对应记录时放行，且不缓存空结果，避免异步注册完成后仍按未注册路径放行。有记录时要求至少一个启用的角色具备该权限编码。查询权限记录出错时拒绝访问。
+
+新接口的权限尚未写入或注册失败时，只要该路径仍无权限记录，所有已登录管理员都能访问。上线前可通过 `/admin/permission/list` 核对记录。启动时不自动建表、创建超级管理员或生成默认菜单。
 
 ## 增加一个后台只读接口
 
@@ -65,7 +69,7 @@ Pay、User 和 Admin 在初始化时分别调用 `taskService.Register`，注册
 
 1. 在对应表的仓储中实现查询方法，更新该仓储的接口定义。输入为业务范围内的查询条件，排序字段使用白名单。
 2. 在对应 Service 中加入业务方法。跨表操作由一个服务协调，可以参照 [支付订单](../../sinking-admin/server/app/service/pay/order.go) 和 [余额变更](../../sinking-admin/server/app/service/pay/balance.go) 共用事务的写法。
-3. 在 [HTTP 控制器目录](../../sinking-admin/server/app/http/controller/) 绑定请求字段，并在 [路由文件](../../sinking-admin/server/app/http/route/app.go) 的对应分组显式注册路径。
-4. 需要限制角色访问时，同步维护 [权限注册表](../../sinking-admin/server/app/service/rbac/register.go)。路径 `/admin/cron/list` 对应 `admin:cron:list`。启动时按编码查询并批量保存变更，保留已有权限 ID。路由和权限目前分别维护。
+3. 在 [HTTP 控制器目录](../../sinking-admin/server/app/http/controller/) 绑定请求字段，实现处理函数。
+4. 在 [后台路由](../../sinking-admin/server/app/http/route/app.go) 的 `loadAdminRoute` 中写一行 `ANY("/cron/list", "任务列表", adminCron.List)`。路由组自动补上 `/admin` 前缀，RBAC 服务根据完整路径生成 `admin:cron:list`，同步权限时保留已有权限 ID。
 5. 在菜单的页面下添加控件并绑定权限，给测试角色授权。分别验证匿名、已登录但未授权、已授权三种请求。期望业务码依次为 `403`、`401`、`200`。
 6. 更新 [路由索引](routes.md) 和使用示例，方便调用方确认请求格式。

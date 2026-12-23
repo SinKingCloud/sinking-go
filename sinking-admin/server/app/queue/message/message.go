@@ -2,12 +2,11 @@ package message
 
 import (
 	"fmt"
-	"server/app/constant"
 	"server/app/util/queue"
 	"server/global"
 )
 
-const TopicName = constant.ServiceUser + "-message"
+const TopicName = "user-message"
 
 // Task 创建站内信任务。
 type Task struct {

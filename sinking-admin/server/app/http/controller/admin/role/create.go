@@ -10,7 +10,7 @@ import (
 func Create(c *context.Context) {
 	var form struct {
 		Name    string  `json:"name" default:"" validate:"required,max=30" label:"名称"`
-		Status  int     `json:"status" default:"0" validate:"numeric" label:"状态"`
+		Status  int     `json:"status" default:"0" validate:"required,numeric" label:"状态"`
 		MenuIds []int64 `json:"menu_ids" default:"" validate:"omitempty,unique" label:"菜单ID列表"`
 	}
 

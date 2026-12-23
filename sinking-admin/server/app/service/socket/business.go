@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
-	"server/app/constant"
 	"server/app/util/str"
 	"strconv"
 	"time"
@@ -44,14 +43,14 @@ func (s *service) SendMessage(message *Message, to ...interface{}) error {
 		return errors.New("处理消息失败")
 	}
 	if len(to) == 0 {
-		return s.queue.SendToAll(constant.ServiceUser, true, data)
+		return s.queue.SendToAll(GroupUser, true, data)
 	}
 	sessions, err := s.parseSessions(to...)
 	if err != nil {
 		return err
 	}
 	for token := range sessions {
-		if sendErr := s.queue.SendToId(constant.ServiceUser, token, true, data); sendErr != nil {
+		if sendErr := s.queue.SendToId(GroupUser, token, true, data); sendErr != nil {
 			err = sendErr
 		}
 	}

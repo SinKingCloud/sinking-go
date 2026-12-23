@@ -1,7 +1,6 @@
 package task
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"runtime"
@@ -9,11 +8,9 @@ import (
 	"server/app/constant"
 	"server/app/util/queue"
 	"server/global"
-
-	"github.com/redis/go-redis/v9"
 )
 
-const TopicName = constant.ServiceCron + "-task"
+const TopicName = "cron-task"
 
 // Message 任务消息
 type Message struct {
@@ -24,19 +21,8 @@ type Message struct {
 
 type Queue struct {
 	*queue.UnicastClient[*Message]
-	redis  redis.UniversalClient
 	stream string
 }
-
-// 计划任务入队和标记在同一脚本内完成，写入失败时不留下标记。
-var dispatchScript = redis.NewScript(`
-	if redis.call("EXISTS", KEYS[2]) == 1 then
-		return 0
-	end
-	redis.call("XADD", KEYS[1], "*", "body", ARGV[1])
-	redis.call("SET", KEYS[2], "1", "PX", ARGV[2])
-	return 1
-`)
 
 // Dispatch 多节点同时触发时，同一轮的相同表达式只入队一次。
 func (s *Queue) Dispatch(message *Message) error {
@@ -45,7 +31,13 @@ func (s *Queue) Dispatch(message *Message) error {
 		return err
 	}
 	key := s.stream + ":once:" + constant.LockTaskDispatch + message.RunId + ":" + message.Spec
-	return dispatchScript.Run(context.Background(), s.redis, []string{s.stream, key}, body, constant.LockTimeTaskDispatch).Err()
+	return global.App.Redis.AddStream(s.stream, key, body, constant.LockTimeTaskDispatch)
+}
+
+// MarkRun 记录本次执行，重复投递返回 false，标记到期后自动删除。
+func (s *Queue) MarkRun(runId string) (bool, error) {
+	key := constant.LockTaskRun + runId
+	return global.App.Redis.SetNX(key, "1", constant.LockTimeTaskRun)
 }
 
 // Register 注册任务队列
@@ -60,6 +52,5 @@ func Register() (*Queue, error) {
 		return nil, fmt.Errorf("初始化队列 %s 失败: %w", TopicName, err)
 	}
 	global.App.Log.Println(TopicName + " queue初始化成功")
-	client := global.App.Redis.GetClient()
-	return &Queue{UnicastClient: ins, redis: client, stream: queue.RedisStreamName(client, TopicName)}, nil
+	return &Queue{UnicastClient: ins, stream: queue.RedisStreamName(TopicName)}, nil
 }

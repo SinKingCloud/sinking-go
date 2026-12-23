@@ -18,7 +18,7 @@ func Role(c *context.Context) {
 		c.Error(msg)
 		return
 	}
-	err := service.Admin.AssignRoleToUser(form.Id, form.RoleIds)
+	err := service.Admin.AssignRole(form.Id, form.RoleIds)
 	if err != nil {
 		c.Error(err.Error())
 	} else {

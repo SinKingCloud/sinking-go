@@ -1,6 +1,8 @@
 package socket
 
 const (
+	GroupUser = "user" // 前台用户连接组
+
 	// MessageRefresh 刷新消息列表
 	MessageRefresh = "message.refresh"
 )

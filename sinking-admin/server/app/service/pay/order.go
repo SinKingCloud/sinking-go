@@ -202,11 +202,10 @@ func (s *service) RefundOrder(id int64, money float64, operatorId int64) error {
 		return errors.New("退款金额不能小于0")
 	}
 	lockKey := constant.LockOrderCallback + strconv.FormatInt(id, 10)
-	unlock, ok := s.cache.Lock(lockKey, constant.LockTimeOrderCallback)
-	if !ok {
+	if !s.cache.Lock(lockKey, constant.LockTimeOrderCallback) {
 		return errors.New("系统繁忙,请稍候重试")
 	}
-	defer unlock()
+	defer s.cache.UnLock(lockKey)
 
 	info, err := s.FindOrderById(id)
 	if err != nil {
@@ -259,11 +258,10 @@ func (s *service) CleanExpiredUnPayOrder(day int) (int64, error) {
 	if day < 1 {
 		day = 1
 	}
-	unlock, ok := s.cache.Lock(constant.LockOrderCleanExpiredUnPay, constant.LockTimeOrderCleanExpiredUnPay)
-	if !ok {
+	if !s.cache.Lock(constant.LockOrderCleanExpiredUnPay, constant.LockTimeOrderCleanExpiredUnPay) {
 		return 0, errors.New("系统繁忙,请稍候重试")
 	}
-	defer unlock()
+	defer s.cache.UnLock(constant.LockOrderCleanExpiredUnPay)
 
 	expiredTime := time.Now().AddDate(0, 0, -day).Format("2006-01-02 15:04:05")
 	var count int64
@@ -296,11 +294,10 @@ func (s *service) payOrder(orderId int64, tradeNo string, payAmount float64, pay
 		return errors.New("订单ID错误")
 	}
 	lockKey := constant.LockOrderCallback + strconv.FormatInt(orderId, 10)
-	unlock, ok := s.cache.Lock(lockKey, constant.LockTimeOrderCallback)
-	if !ok {
+	if !s.cache.Lock(lockKey, constant.LockTimeOrderCallback) {
 		return errors.New("系统繁忙,请稍候重试")
 	}
-	defer unlock()
+	defer s.cache.UnLock(lockKey)
 	info, err := s.FindOrderById(orderId)
 	if err != nil {
 		return errors.Join(errors.New("获取订单信息失败"), err)

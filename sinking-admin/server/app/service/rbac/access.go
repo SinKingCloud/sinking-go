@@ -105,7 +105,7 @@ func (s *service) getRoleIdsByUserId(userId int64, refresh bool) (ids []int64, e
 			}
 		}
 	}
-	ids, err = s.repositoryAdminRole.SelectRoleIdsByUserId(userId)
+	ids, err = s.repositoryRbacUserRole.SelectRoleIdsByUserId(userId)
 	if err != nil {
 		return nil, err
 	}

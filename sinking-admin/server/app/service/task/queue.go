@@ -66,9 +66,9 @@ func (s *service) consumeTaskMessage(message *queueTask.Message) error {
 	if info.Concurrent == task_concurrent.Disable {
 		key := constant.LockTask + strconv.FormatInt(info.Id, 10)
 		deadline := time.Now().Add(time.Hour)
-		unlock, ok := s.cache.Lock(key, constant.LockTimeTask)
-		waited := !ok
-		for !ok {
+		waited := false
+		for !s.cache.Lock(key, constant.LockTimeTask) {
+			waited = true
 			if time.Now().After(deadline) {
 				s.log(info.Id, "等待任务执行超时")
 				return nil
@@ -78,10 +78,9 @@ func (s *service) consumeTaskMessage(message *queueTask.Message) error {
 				// 仍在等锁的任务保留在 Redis Stream 中，交给其他节点接管。
 				return context.Canceled
 			case <-time.After(time.Second):
-				unlock, ok = s.cache.Lock(key, constant.LockTimeTask)
 			}
 		}
-		defer unlock()
+		defer s.cache.UnLock(key)
 		if waited {
 			// 等锁时仅重试 Redis，拿到锁后再读取一次最新的任务配置。
 			info, err = s.loadTask(message)
@@ -97,12 +96,9 @@ func (s *service) consumeTaskMessage(message *queueTask.Message) error {
 	default:
 	}
 	// 同一消息被重新投递时，即使允许任务并发也不重复运行。
-	key := constant.LockTask + "Run_" + message.RunId
-	if !s.cache.SetNxWithExpire(key, "1", time.Hour.Milliseconds()) {
-		if _, exists := s.cache.Get(key); exists {
-			return nil
-		}
-		return errors.New("获取计划任务执行标记失败")
+	ok, err := s.taskQueue.MarkRun(message.RunId)
+	if err != nil || !ok {
+		return err
 	}
 	s.execute(info)
 	return nil
