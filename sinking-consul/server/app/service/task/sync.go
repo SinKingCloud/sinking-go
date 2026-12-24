@@ -3,11 +3,11 @@ package task
 import (
 	"context"
 	"errors"
-	"log"
 	"time"
 
 	"server/app/enum/cluster_status"
 	"server/app/model"
+	"server/global"
 )
 
 type syncTask struct {
@@ -61,11 +61,11 @@ func (s *service) exec(task syncTask) error {
 	}
 	if task.SyncData {
 		if err := s.clusterService.SynchronizeRemoteData(s.ctx, task.Address); err != nil && !errors.Is(err, context.Canceled) {
-			log.Printf("同步远程集群 %s 数据失败: %v", task.Address, err)
+			global.App.Log.Printf("同步远程集群 %s 数据失败: %v", task.Address, err)
 			return err
 		}
 	} else if err := s.clusterService.RegisterRemoteService(s.ctx, task.Address); err != nil && !errors.Is(err, context.Canceled) {
-		log.Printf("注册远程集群 %s 失败: %v", task.Address, err)
+		global.App.Log.Printf("注册远程集群 %s 失败: %v", task.Address, err)
 		return err
 	}
 	return nil

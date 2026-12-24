@@ -1,8 +1,8 @@
-# 开发、编译与接口检查
+# 编译、网页安装与接口检查
 
 [Admin 目录](README.md) · [镜像构建](docker.md) · [模块结构](architecture.md)
 
-已有开发实例时，可以先独立调试前端。准备构建产物时，按前端、后端的顺序执行。只想制作镜像可直接阅读 [Dockerfile 构建指南](docker.md)。
+已有二进制文件时，直接从[首次网页安装](#首次网页安装)开始。从源码构建时，先编译前端，再编译后端。制作镜像请看 [Dockerfile 构建指南](docker.md)。
 
 ## 环境与目录
 
@@ -11,9 +11,9 @@
 | [web](../../sinking-admin/web/) | Node.js 24 与 Yarn Classic 1.22 | 编译 Umi 页面，运行 TypeScript 检查 |
 | [server](../../sinking-admin/server/go.mod) | Go 1.27.4 | 编译 HTTP 服务、业务模块和嵌入资源 |
 | [build](../../sinking-admin/build/) | Docker BuildKit | 制作 Linux 镜像 |
-| 已运行的开发实例 | MySQL 8.4、Redis 7 | 验证实际请求。仅编译时无需连接这两项服务 |
+| 数据库和缓存 | MySQL 8.4、Redis 7 | 网页安装和运行时使用。仅编译时无需连接这两项服务 |
 
-以下各节从仓库根目录开始。Consul 的 Umi 工程输出到 `web/dist`，Admin 则直接输出到 `server/public/dist`。请根据项目选用对应的构建命令。
+以下各节从仓库根目录开始。
 
 ## 构建管理页面
 
@@ -22,10 +22,15 @@ cd sinking-admin/web
 yarn install --frozen-lockfile
 yarn tsc --noEmit
 yarn build
+mkdir -p ../server/public/dist
+cp -R dist/. ../server/public/dist/
 test -s ../server/public/dist/index.html
+ls ../server/public/dist/umi.*.js
+test -s ../server/public/install/index.html
+test -s ../server/public/install/install.sql
 ```
 
-输出目录由 [config.ts](../../sinking-admin/web/config/config.ts) 指定。构建会覆盖占位首页，产物包含 `index.html`、JS 和样式资源。检查首页时还要确认它引用的 JS 文件确实存在。只编译仓库默认占位页也能构建 Go，但打开浏览器时不会出现完整后台。
+[Umi](../../sinking-admin/web/config/config.ts) 将管理页面输出到 `web/dist`。上面的 `cp` 命令把构建产物复制到 `server/public/dist`，覆盖仓库中的占位首页。安装页和建表脚本单独存放在 [server/public/install](../../sinking-admin/server/public/install/)，替换 `dist` 时会保留这两个文件。
 
 ## 编译后端
 
@@ -36,7 +41,30 @@ go build -mod=readonly -o server .
 go vet -mod=readonly ./...
 ```
 
-[public.go](../../sinking-admin/server/public/public.go) 在编译阶段嵌入静态资源，`server` 是当前系统可用的二进制文件。前端变动后需要重新编译后端。数据库表定义见 [建表脚本](../../sinking-admin/server/public/sql/install.sql)，编译过程不操作数据库。
+[public.go](../../sinking-admin/server/public/public.go) 在编译时嵌入 `dist` 和 `install` 两个目录。安装页面和[建表脚本](../../sinking-admin/server/public/install/install.sql) 都从 `public.Install` 读取。修改任一资源后都需要重新编译后端。编译过程不操作数据库。
+
+## 首次网页安装
+
+准备好 MySQL 8.4 和 Redis 7，在服务端目录启动程序。
+
+```bash
+cd sinking-admin/server
+./server run
+```
+
+启动时，MySQL 主库地址 `mysql.master` 或 Redis 地址 `redis.host` 缺少任意一项，服务就只开放安装页面和安装接口。可以不创建配置文件，也可以[只配置监听地址和端口](operations.md#配置从哪里读)。如果已通过文件或环境变量提供两个地址，服务会直接启动业务，不执行建表脚本。
+
+1. 在本机打开[服务首页](http://127.0.0.1:1000/)进入安装页面。远程安装请使用 HTTPS 或可信隧道。首次安装无需登录，任何能访问安装页的人都能提交配置，请在安装完成后再对外开放服务。
+2. 填写 **MySQL** 主库地址、端口、数据库名、用户名和密码。例如主库填 `127.0.0.1`，端口填 `3306`，库名填 `sinking_admin`。单库可留空从库。库不存在时，安装账号需要建库权限。也可预先建好空库，授予该账号在库内建表和读写数据的权限。
+3. 填写 **Redis** 地址、端口、密码和库号。本机示例为 `127.0.0.1`、`6379`、空密码、库号 `0`。可点击**测试连接**同时检查 MySQL 和 Redis。测试不会创建数据库、表或配置文件。两项服务的地址都要从 Admin 进程所在的环境访问，容器内的 `127.0.0.1` 指向容器自身。
+4. 设置**超级管理员**账号和初始密码。账号默认 `admin`，可使用 5 至 20 位英文字母或数字。密码可填 6 至 20 个字符，最多 72 字节，留空则自动生成。接入已有超级管理员的数据库时，会保留原账号和密码。
+5. 点击**开始安装**。服务检查连接、执行[建表脚本](../../sinking-admin/server/public/install/install.sql)并初始化业务服务。**自动生成的密码只显示一次**，保存后点击[登录后台](http://127.0.0.1:1000/#/admin/login)，输入超级管理员账号和密码。
+
+安装成功后，服务将配置保存到 `data/server/application.yml`，关闭安装入口并在同一端口提供业务接口，无需重启。安装失败时按页面提示修正后重试，已创建的表会保留。
+
+若提交后连接中断，先刷新首页确认安装结果。若已进入业务页面但未收到随机密码，请在服务的工作目录执行 `./server pwd` 重置超级管理员密码。
+
+[安装页面](../../sinking-admin/server/public/install/index.html)只在安装期间通过首页 `/` 提供。如果进入系统后只看到占位首页，请按上面的步骤先[构建并复制管理页面](#构建管理页面)，再[编译后端](#编译后端)并重启服务。保留原工作目录和配置文件即可，无需重复安装。
 
 ## 连接已有开发环境
 

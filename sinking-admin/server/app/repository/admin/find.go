@@ -9,9 +9,13 @@ import (
 )
 
 // FindById 根据id查询管理员
-func (r *Repository) FindById(id int64) (*model.Admin, error) {
+func (r *Repository) FindById(id int64, tx ...*gorm.DB) (*model.Admin, error) {
+	db := r.Database.Db
+	if len(tx) > 0 && tx[0] != nil {
+		db = tx[0]
+	}
 	var data *model.Admin
-	err := r.Database.Db.Clauses(dbresolver.Write).
+	err := db.Clauses(dbresolver.Write).
 		Model(&model.Admin{}).
 		Where("id = ?", id).
 		First(&data).Error

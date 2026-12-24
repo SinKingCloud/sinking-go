@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
+    <title>首次安装 · Sinking-Admin</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 129 112'%3E%3Cg fill='%230053fb'%3E%3Cpath d='M104.73 0c1.77 1.26 1.92 3.42 2.67 5.19 6.79 15.94 13.47 31.93 20.18 47.9 3.38 8-.51 13.91-9.27 13.92-20.09 0-40.18 0-60.27.06a3.67 3.67 0 0 1-4-2.64c-7.17-17.3-14.49-34.55-21.69-51.84C29.71 6.26 33.26.42 39.86 0a4.57 4.57 0 0 0 2.37.26h60.13a4.68 4.68 0 0 0 2.37-.26z'/%3E%3Cpath d='M23.43 15.54l11.43 27.15c4.29 10.22 8.64 20.42 12.81 30.69.79 2 1.79 2.47 3.79 2.46 21.32-.07 42.63 0 64 0h3.34c-3.43 8.9-9.91 13.41-19.09 13.41-19.09 0-38.18 0-57.28.05-1.87 0-2.88-.5-3.63-2.29-7-16.85-14-33.71-21.18-50.47-2.55-5.92-2.26-11.11 2-16 1.23-1.48 2.32-3.07 3.81-5z'/%3E%3Cpath d='M7.45 36.34l15.4 36.74c3.15 7.53 6.37 15 9.4 22.61.75 1.9 1.75 2.49 3.75 2.48 20.7-.09 41.41-.06 62.11-.06h3.35c-2 7.28-9.82 13.39-17.07 13.4-17.47 0-34.94-.05-52.42 0-5.18 0-8.59-2.16-10.57-6.92-6.7-16.1-13.5-32.16-20.19-48.26a13.59 13.59 0 0 1 1.87-14.24c1.34-1.75 2.67-3.51 4.37-5.75z'/%3E%3C/g%3E%3C/svg%3E">
+    <script>
+        (function () {
+            try {
+                var mode = localStorage.getItem('theme');
+                var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+            } catch (_) {}
+        })();
+    </script>
+    <style>
+        :root {
+            --accent: #0053fb;
+            --accent-hover: #2470ff;
+            --accent-active: #0041c4;
+            --accent-text: #0053fb;
+            --accent-bg: #eef4ff;
+            --accent-ring: rgba(0, 83, 251, .14);
+            --cyan: #13c2c2;
+
+            --bg: #f5f5f5;
+            --card: #ffffff;
+            --fill: #fafafa;
+            --fill-hover: rgba(0, 0, 0, .035);
+            --border: rgba(5, 5, 5, .07);
+            --split: rgba(5, 5, 5, .06);
+            --shadow: 0 1px 2px 0 rgba(0, 0, 0, .03), 0 8px 28px -12px rgba(15, 23, 42, .08);
+
+            --hero-bg: linear-gradient(
+                118deg,
+                color-mix(in srgb, #0053fb, #ffffff 93%) 0%,
+                #ffffff 58%,
+                color-mix(in srgb, #13c2c2, #ffffff 96%) 100%
+            );
+            --hero-grid: rgba(72, 132, 202, .038);
+            --hero-aura-opacity: .52;
+            --hero-visual-opacity: .25;
+
+            --input-fill: rgba(0, 0, 0, .04);
+            --input-fill-hover: rgba(0, 0, 0, .06);
+            --input-disabled: rgba(0, 0, 0, .04);
+            --input-border: #d9d9d9;
+            --input-hover: #2470ff;
+
+            --ink: rgba(0, 0, 0, .88);
+            --text: rgba(0, 0, 0, .78);
+            --muted: rgba(0, 0, 0, .55);
+            --subtle: rgba(0, 0, 0, .42);
+
+            --success: #52c41a;
+            --success-solid: #52c41a;
+            --success-bg: #f6ffed;
+            --success-border: #b7eb8f;
+            --error: #ff4d4f;
+            --error-solid: #ff4d4f;
+            --error-text: #cf1322;
+            --error-bg: #fff2f0;
+            --error-border: #ffccc7;
+            --warn: #ad6800;
+            --warn-bg: #fffbe6;
+            --warn-border: #ffe58f;
+
+            --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color-scheme: light;
+        }
+
+        html[data-theme="dark"] {
+            --accent: #0053fb;
+            --accent-hover: #2974ff;
+            --accent-active: #0042c7;
+            --accent-text: #5994ff;
+            --accent-bg: rgba(0, 83, 251, .16);
+            --accent-ring: rgba(89, 148, 255, .24);
+
+            --bg: #0b0c0e;
+            --card: #141414;
+            --fill: #1b1c1f;
+            --fill-hover: rgba(255, 255, 255, .05);
+            --border: rgba(255, 255, 255, .08);
+            --split: rgba(255, 255, 255, .08);
+            --shadow: 0 12px 36px -16px rgba(0, 0, 0, .65);
+
+            --hero-bg: linear-gradient(
+                118deg,
+                color-mix(in srgb, #0053fb, #141414 92%) 0%,
+                #141414 58%,
+                color-mix(in srgb, #13c2c2, #141414 96%) 100%
+            );
+            --hero-grid: rgba(255, 255, 255, .02);
+            --hero-aura-opacity: .34;
+            --hero-visual-opacity: .14;
+
+            --input-fill: rgba(255, 255, 255, .08);
+            --input-fill-hover: rgba(255, 255, 255, .12);
+            --input-disabled: rgba(255, 255, 255, .06);
+            --input-border: #424242;
+            --input-hover: #5994ff;
+
+            --ink: rgba(255, 255, 255, .9);
+            --text: rgba(255, 255, 255, .78);
+            --muted: rgba(255, 255, 255, .56);
+            --subtle: rgba(255, 255, 255, .42);
+
+            --success: #49aa19;
+            --success-solid: #49aa19;
+            --success-bg: rgba(73, 170, 25, .14);
+            --success-border: rgba(73, 170, 25, .34);
+            --error: #ff7875;
+            --error-solid: #dc4446;
+            --error-text: #ff7875;
+            --error-bg: rgba(255, 77, 79, .11);
+            --error-border: rgba(255, 120, 117, .3);
+            --warn: #faad14;
+            --warn-bg: rgba(250, 173, 20, .11);
+            --warn-border: rgba(250, 173, 20, .28);
+
+            color-scheme: dark;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after {
+            transition: none !important;
+        }
+        [hidden] { display: none !important; }
+        html, body { min-height: 100%; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            padding: max(40px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+            color: var(--ink);
+            background: var(--bg);
+            font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        h1, h2, p, ol { margin: 0; }
+        button, input { font: inherit; color: inherit; }
+        button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        a { -webkit-tap-highlight-color: transparent; }
+        button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+        /* Unified Enterprise Workspace Card matching admin/config/index.tsx */
+        .shell {
+            width: 100%;
+            max-width: 960px;
+            margin: auto;
+        }
+        .workspace {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        /* Signature Tinted Flow-Graphic Hero Banner */
+        .hero {
+            position: relative;
+            min-height: 118px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            border-bottom: 1px solid var(--split);
+            background: var(--hero-bg);
+            overflow: hidden;
+            isolation: isolate;
+        }
+        .hero::before {
+            content: "";
+            position: absolute;
+            z-index: 0;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(var(--hero-grid) 1px, transparent 1px),
+                linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
+            background-size: 24px 24px;
+            -webkit-mask-image: linear-gradient(90deg, transparent 36%, rgba(0, 0, 0, .2) 58%, #000 100%);
+            mask-image: linear-gradient(90deg, transparent 36%, rgba(0, 0, 0, .2) 58%, #000 100%);
+        }
+        .hero::after {
+            content: "";
+            position: absolute;
+            z-index: 0;
+            inset: -45% -10% -55% 48%;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse at 48% 32%, color-mix(in srgb, var(--accent), transparent 84%) 0%, transparent 60%),
+                radial-gradient(ellipse at 76% 72%, color-mix(in srgb, var(--cyan), transparent 89%) 0%, transparent 58%);
+            filter: blur(28px);
+            opacity: var(--hero-aura-opacity);
+        }
+
+        .hero-copy {
+            position: relative;
+            z-index: 2;
+            min-width: 0;
+            padding: 20px 28px;
+        }
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: color-mix(in srgb, var(--accent-text), var(--subtle) 52%);
+            font-size: 10px;
+            font-weight: 600;
+            line-height: 16px;
+            letter-spacing: .6px;
+        }
+        .status-dot {
+            width: 5px;
+            height: 5px;
+            flex: none;
+            border-radius: 50%;
+            background: color-mix(in srgb, var(--accent), #ffffff 22%);
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent), transparent 88%);
+        }
+        .eyebrow[data-state="done"] {
+            color: color-mix(in srgb, var(--success), var(--muted) 35%);
+        }
+        .eyebrow[data-state="done"] .status-dot {
+            background: var(--success);
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--success), transparent 84%);
+        }
+        .eyebrow[data-state="error"] {
+            color: var(--error-text);
+        }
+        .eyebrow[data-state="error"] .status-dot {
+            background: var(--error-solid);
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--error-solid), transparent 84%);
+        }
+        .hero-title-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 5px;
+        }
+        .hero-title-row svg {
+            width: 24px;
+            height: 21px;
+            fill: var(--accent);
+            flex: none;
+        }
+        .hero-copy h1 {
+            color: var(--ink);
+            font-size: 20px;
+            font-weight: 600;
+            line-height: 28px;
+            letter-spacing: -.2px;
+        }
+        .hero-sub {
+            margin-top: 4px;
+            font-size: 12.5px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        /* Signature Flowing SVG Graphic from sinking-consul/system/hero-graphic.tsx */
+        .hero-visual {
+            position: absolute;
+            z-index: 1;
+            top: 0;
+            right: 72px;
+            width: 50%;
+            height: 100%;
+            opacity: var(--hero-visual-opacity);
+            -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .38) 28%, #000 52%);
+            mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .38) 28%, #000 52%);
+            pointer-events: none;
+        }
+        .hero-visual svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            color: var(--accent-text);
+        }
+        .flow-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .flow-primary { stroke-width: 1.6; }
+        .flow-secondary { stroke: currentColor; stroke-width: 1; stroke-opacity: .18; }
+        .flow-dash { stroke: currentColor; stroke-width: 1; stroke-dasharray: 3 10; stroke-opacity: .24; }
+        .flow-signal {
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-dasharray: 15 190;
+            stroke-opacity: .5;
+            animation: heroSignal 16s linear infinite;
+        }
+        .node-halo { fill: currentColor; fill-opacity: .06; stroke: currentColor; stroke-opacity: .14; }
+        .node-core { fill: currentColor; fill-opacity: .55; }
+
+        .hero-actions {
+            position: relative;
+            z-index: 2;
+            padding-right: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: none;
+        }
+        .theme-btn {
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 8px;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            transition: color .15s ease, background-color .15s ease;
+        }
+        .theme-btn:hover {
+            color: var(--accent-text);
+            background: var(--fill-hover);
+        }
+        .theme-btn svg {
+            width: 17px;
+            height: 17px;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* Main Body: Left Step Menu + Right Form Workspace (matching settingsMain) */
+        .main-body {
+            display: flex;
+            width: 100%;
+            min-width: 0;
+            padding: 24px;
+        }
+
+        /* Left Step Menu (224px, matching admin/config/index.tsx) */
+        .left-menu {
+            width: 224px;
+            flex: none;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .menu-list {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .menu-item {
+            position: relative;
+        }
+        .menu-btn {
+            position: relative;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 14px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            text-align: left;
+            transition: background-color .16s ease, color .16s ease;
+        }
+        .menu-btn:not(:disabled):hover {
+            background: var(--fill-hover);
+        }
+        .menu-btn:disabled { cursor: default; }
+
+        .menu-item[data-state="active"] .menu-btn {
+            background: var(--accent-bg);
+        }
+
+        .menu-num {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 11.5px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            border: 1px solid var(--input-border);
+            background: var(--card);
+            color: var(--muted);
+            flex: none;
+            transition: all .18s ease;
+        }
+        .menu-num svg {
+            display: none;
+            width: 12px;
+            height: 12px;
+            stroke: currentColor;
+            stroke-width: 2.4;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .menu-text { min-width: 0; }
+        .menu-title {
+            display: block;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--muted);
+            line-height: 1.35;
+            white-space: nowrap;
+        }
+        .menu-sub {
+            display: block;
+            font-size: 11.5px;
+            color: var(--subtle);
+            line-height: 1.35;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .menu-item[data-state="active"] .menu-num {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: #ffffff;
+        }
+        .menu-item[data-state="active"] .menu-title {
+            color: var(--accent-text);
+            font-weight: 600;
+        }
+
+        .menu-item[data-state="done"] .menu-num {
+            border-color: var(--accent-text);
+            background: transparent;
+            color: var(--accent-text);
+        }
+        .menu-list[data-complete="true"] .menu-item[data-state="done"] .menu-num {
+            border-color: var(--success);
+            background: var(--success-bg);
+            color: var(--success);
+        }
+        .menu-item[data-state="done"] .num-digit { display: none; }
+        .menu-item[data-state="done"] .icon-check { display: block; }
+        .menu-item[data-state="done"] .menu-title { color: var(--text); }
+
+        .menu-item[data-state="error"] .menu-btn {
+            background: var(--error-bg);
+        }
+        .menu-item[data-state="error"] .menu-num {
+            border-color: var(--error-solid);
+            background: var(--error-solid);
+            color: #ffffff;
+        }
+        .menu-item[data-state="error"] .num-digit { display: none; }
+        .menu-item[data-state="error"] .icon-error { display: block; }
+        .menu-item[data-state="error"] .menu-title {
+            color: var(--error-text);
+            font-weight: 600;
+        }
+
+        /* Compact Live Manifest inside Left Menu Bottom */
+        .mini-manifest {
+            margin-top: auto;
+            padding: 16px 12px 2px;
+            border-top: 1px solid var(--split);
+        }
+        .mini-title {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--subtle);
+            margin-bottom: 10px;
+        }
+        .mini-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .mini-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+        }
+        .mini-k {
+            color: var(--subtle);
+            flex: none;
+        }
+        .mini-v {
+            font-family: var(--mono);
+            font-size: 11.5px;
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            min-width: 0;
+        }
+
+        /* Right Content Area (matching admin/config/index.tsx .right) */
+        .right-pane {
+            flex: 1;
+            min-width: 0;
+            margin-left: 20px;
+            padding: 4px 12px 4px 36px;
+            border-left: 1px solid var(--split);
+            display: flex;
+            flex-direction: column;
+            min-height: 410px;
+        }
+        #install {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        fieldset {
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+        fieldset[data-submitting="true"] { opacity: .62; }
+
+        .pane { animation: paneIn .16s ease-out both; }
+
+        .pane-head {
+            margin-bottom: 20px;
+        }
+        .pane-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .pane-head h2 {
+            color: var(--ink);
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 26px;
+        }
+        .pane-head p {
+            margin-top: 4px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .pane-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 28px;
+            padding: 0 10px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            background: var(--input-fill);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            flex: none;
+            transition: color .15s ease, background-color .15s ease;
+        }
+        .pane-btn:disabled { cursor: wait; }
+        .pane-btn:hover:not(:disabled) {
+            color: var(--accent-text);
+            background: var(--accent-bg);
+        }
+        .pane-btn svg {
+            width: 12px;
+            height: 12px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+            stroke-linecap: round;
+            transition: transform .18s ease;
+        }
+        .pane-btn[aria-expanded="true"] svg { transform: rotate(45deg); }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .grid + .grid, #slave + .grid, #slave { margin-top: 16px; }
+        .grid-host { grid-template-columns: minmax(0, 1fr) 124px; }
+        .grid-full { grid-template-columns: minmax(0, 1fr); }
+
+        .field { display: block; min-width: 0; }
+        .field-label {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+        }
+        .req::before {
+            content: "*";
+            color: var(--error);
+            margin-right: 4px;
+            font-weight: 600;
+        }
+        .opt {
+            font-size: 11.5px;
+            font-weight: 400;
+            color: var(--subtle);
+        }
+        .field-help {
+            margin-top: 6px;
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        input {
+            display: block;
+            width: 100%;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: var(--input-fill);
+            color: var(--ink);
+            font-size: 13.5px;
+            font-variant-numeric: tabular-nums;
+            transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+        }
+        input::placeholder { color: var(--subtle); }
+        input:hover:not(:disabled) { background: var(--input-fill-hover); }
+        input:focus {
+            outline: none;
+            background: var(--card);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-ring);
+        }
+        input.is-invalid {
+            background: var(--card);
+            border-color: var(--error);
+            box-shadow: 0 0 0 2px var(--error-bg);
+        }
+        input:disabled {
+            background: var(--input-disabled);
+            cursor: not-allowed;
+        }
+        input[type="number"] { -moz-appearance: textfield; }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+        .secret-wrap { position: relative; }
+        .secret-wrap input { padding-right: 36px; }
+        .eye-btn {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            bottom: 2px;
+            width: 32px;
+            border-radius: 6px;
+            display: grid;
+            place-items: center;
+            border: 0;
+            background: transparent;
+            color: var(--subtle);
+            transition: color .15s ease;
+        }
+        .eye-btn:hover { color: var(--ink); }
+        .eye-btn svg {
+            width: 15px;
+            height: 15px;
+            stroke: currentColor;
+            stroke-width: 1.75;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* Step 3 Verification Table */
+        .review-table {
+            margin-top: 20px;
+            border-radius: 8px;
+            background: var(--input-fill);
+            overflow: hidden;
+        }
+        .review-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-top: 1px solid var(--split);
+            font-size: 12.5px;
+        }
+        .review-row:first-child { border-top: 0; }
+        .review-k {
+            width: 54px;
+            flex: none;
+            color: var(--muted);
+            font-weight: 500;
+        }
+        .review-v {
+            flex: 1;
+            min-width: 0;
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--ink);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .link-edit {
+            flex: none;
+            border: 0;
+            padding: 0;
+            background: transparent;
+            color: var(--accent-text);
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .link-edit:hover { text-decoration: underline; }
+
+        /* Alert */
+        .alert {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            margin-top: 16px;
+            padding: 10px 13px;
+            border-radius: 8px;
+            border: 1px solid var(--error-border);
+            background: var(--error-bg);
+            color: var(--error-text);
+            font-size: 12.5px;
+            line-height: 1.55;
+            overflow-wrap: anywhere;
+        }
+        .alert-fix {
+            flex: none;
+            border: 0;
+            padding: 0;
+            background: transparent;
+            color: var(--error-text);
+            font-size: 12.5px;
+            font-weight: 600;
+            text-decoration: underline;
+            white-space: nowrap;
+        }
+
+        /* Form Actions Footer */
+        .actions {
+            margin-top: auto;
+            padding-top: 22px;
+            border-top: 1px solid var(--split);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .actions-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+
+        .btn-primary, .btn-default {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            height: 38px;
+            padding: 0 22px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 500;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+        }
+        .btn-primary {
+            min-width: 108px;
+            border: 1px solid var(--accent);
+            background: var(--accent);
+            color: #ffffff;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+        .btn-primary:active:not(:disabled) {
+            background: var(--accent-active);
+            border-color: var(--accent-active);
+        }
+        .btn-primary:disabled {
+            cursor: wait;
+            opacity: .65;
+        }
+        .btn-spin {
+            display: none;
+            width: 13px;
+            height: 13px;
+            border: 1.8px solid rgba(255, 255, 255, .36);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin .75s linear infinite;
+            flex: none;
+        }
+        .btn-primary[data-loading="true"] .btn-spin { display: inline-block; }
+
+        .btn-default {
+            padding: 0 16px;
+            border: 1px solid var(--input-border);
+            background: var(--card);
+            color: var(--text);
+        }
+        .btn-default:hover:not(:disabled) {
+            border-color: var(--accent-text);
+            color: var(--accent-text);
+        }
+        .btn-default:disabled { opacity: .5; cursor: not-allowed; }
+
+        /* Step 4 Result Views (Installing / Success / Failure) */
+        .result-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px 8px 28px;
+            animation: paneIn .2s ease-out both;
+        }
+        .result-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            flex: none;
+        }
+        .result-icon svg {
+            width: 28px;
+            height: 28px;
+            stroke: #ffffff;
+            stroke-width: 2.5;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .result-icon.is-success { background: var(--success-solid); }
+        .result-icon.is-error { background: var(--error-solid); }
+        .result-icon.is-loading { background: var(--accent-bg); }
+        .result-spinner {
+            width: 26px;
+            height: 26px;
+            border: 2.5px solid color-mix(in srgb, var(--accent-text), transparent 78%);
+            border-top-color: var(--accent-text);
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+        .result-title {
+            margin-top: 18px;
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--ink);
+            line-height: 1.35;
+            letter-spacing: -.2px;
+        }
+        .result-sub {
+            margin-top: 6px;
+            max-width: 440px;
+            font-size: 13.5px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .result-panel {
+            width: 100%;
+            max-width: 440px;
+            margin-top: 22px;
+            border-radius: 10px;
+            background: var(--input-fill);
+            text-align: left;
+            overflow: hidden;
+        }
+        .cred-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 16px;
+            border-top: 1px solid var(--split);
+        }
+        .cred-row:first-child { border-top: 0; }
+        .cred-label {
+            flex: none;
+            min-width: 60px;
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+        .cred-value {
+            flex: 1;
+            min-width: 0;
+            font-family: var(--mono);
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--ink);
+            overflow-wrap: anywhere;
+            user-select: all;
+        }
+        .copy-btn {
+            flex: none;
+            height: 28px;
+            padding: 0 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-size: 12px;
+            transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+        }
+        .copy-btn:hover {
+            border-color: var(--accent-text);
+            color: var(--accent-text);
+        }
+        .copy-btn[data-copied="true"] {
+            border-color: var(--success-border);
+            background: var(--success-bg);
+            color: var(--success);
+        }
+        .result-tip {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            padding: 10px 16px;
+            border-top: 1px solid var(--split);
+            color: var(--warn);
+            font-size: 12px;
+            line-height: 1.55;
+        }
+        .result-tip svg {
+            width: 14px;
+            height: 14px;
+            margin-top: 2px;
+            flex: none;
+            stroke: currentColor;
+            stroke-width: 1.9;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .result-panel.is-error {
+            border: 1px solid var(--error-border);
+            background: var(--error-bg);
+        }
+        .error-body {
+            padding: 13px 16px;
+        }
+        .error-head {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--error-text);
+        }
+        .error-head svg {
+            width: 14px;
+            height: 14px;
+            flex: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .error-msg {
+            margin-top: 5px;
+            font-size: 13px;
+            color: var(--ink);
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+        .error-context {
+            padding: 10px 16px;
+            border-top: 1px solid var(--error-border);
+            background: color-mix(in srgb, var(--card), transparent 36%);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .error-ctx-row {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            font-size: 12px;
+        }
+        .error-ctx-k {
+            width: 46px;
+            flex: none;
+            color: var(--muted);
+            font-weight: 500;
+        }
+        .error-ctx-v {
+            flex: 1;
+            min-width: 0;
+            font-family: var(--mono);
+            font-size: 11.5px;
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .result-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 24px;
+        }
+        .result-actions .btn-primary,
+        .result-actions .btn-default {
+            min-width: 112px;
+            padding: 0 22px;
+        }
+
+        noscript {
+            display: block;
+            margin-top: 14px;
+            padding: 10px 13px;
+            border-radius: 8px;
+            border: 1px solid var(--error-border);
+            background: var(--error-bg);
+            color: var(--error-text);
+            font-size: 13px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes heroSignal { to { stroke-dashoffset: -205; } }
+        @keyframes paneIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        /* Responsive matching admin/config/index.tsx & consul/system/styles.ts */
+        @media (max-width: 820px) {
+            body {
+                padding: max(28px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+            }
+            .shell { margin: 0 auto; }
+            .main-body {
+                flex-direction: column;
+                padding: 16px;
+            }
+            .left-menu {
+                width: 100%;
+                margin-bottom: 20px;
+            }
+            .menu-list {
+                flex-direction: row;
+                gap: 6px;
+            }
+            .menu-item { flex: 1; min-width: 0; }
+            .menu-btn {
+                justify-content: center;
+                padding: 8px 6px;
+                gap: 7px;
+                background: var(--input-fill);
+            }
+            .menu-sub { display: none; }
+            .mini-manifest { display: none; }
+            .right-pane {
+                margin-left: 0;
+                padding: 4px 4px 2px;
+                border-left: 0;
+                min-height: 0;
+            }
+            .actions { margin-top: 24px; }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: max(20px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+            }
+            .workspace { border-radius: 10px; }
+            .hero { min-height: 94px; }
+            .hero-copy { padding: 16px 14px; }
+            .hero-copy h1 { font-size: 18px; line-height: 24px; }
+            .hero-sub { display: none; }
+            .hero-visual { right: 32px; width: 68%; opacity: .14; }
+            .flow-detail { display: none; }
+            .hero-actions { padding-right: 14px; }
+
+            .main-body { padding: 14px; }
+            .menu-list { gap: 4px; }
+            .menu-btn {
+                flex-direction: column;
+                gap: 4px;
+                padding: 7px 4px;
+            }
+            .menu-num { width: 20px; height: 20px; font-size: 11px; }
+            .menu-title {
+                font-size: 11.5px;
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .pane-head { margin-bottom: 16px; }
+            .pane-head h2 { font-size: 16.5px; }
+            .grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+            .grid + .grid, #slave + .grid, #slave { margin-top: 13px; }
+            .grid-host { grid-template-columns: minmax(0, 1fr) 92px; }
+            input { height: 42px; font-size: 16px; }
+            .actions { gap: 10px; }
+            .status { font-size: 12px; }
+            .btn-primary, .btn-default { height: 40px; }
+            .result-view { padding: 32px 2px 18px; }
+            .result-icon { width: 48px; height: 48px; }
+            .result-icon svg { width: 24px; height: 24px; }
+            .result-title { font-size: 18px; margin-top: 14px; }
+            .result-sub { font-size: 13px; }
+            .result-panel { margin-top: 18px; }
+            .cred-row { gap: 8px; padding: 11px 12px; }
+            .cred-label { min-width: 56px; }
+            .cred-value { font-size: 13px; }
+            .result-tip { padding: 10px 12px; }
+            .error-body { padding: 12px; }
+            .error-context { padding: 9px 12px; }
+            .result-actions { width: 100%; max-width: 440px; margin-top: 20px; }
+            .result-actions .btn-primary,
+            .result-actions .btn-default { flex: 1 1 132px; padding: 0 14px; }
+        }
+
+        @media (max-width: 380px) {
+            .hero-copy h1 { font-size: 15.5px; line-height: 22px; }
+            .hero-title-row { gap: 8px; }
+            .hero-title-row svg { width: 20px; height: 18px; }
+        }
+
+        @media (max-width: 360px) {
+            .hero-visual { display: none; }
+            .grid-host { grid-template-columns: minmax(0, 1fr) 80px; }
+            .menu-title { font-size: 11px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <div class="workspace">
+        <header class="hero">
+            <div class="hero-copy">
+                <div class="eyebrow" id="hero-eyebrow"><span class="status-dot" aria-hidden="true"></span><span id="hero-eyebrow-text">SYSTEM INITIALIZATION</span></div>
+                <div class="hero-title-row">
+                    <svg viewBox="0 0 129 112" aria-hidden="true">
+                        <path d="M104.73 0c1.77 1.26 1.92 3.42 2.67 5.19 6.79 15.94 13.47 31.93 20.18 47.9 3.38 8-.51 13.91-9.27 13.92-20.09 0-40.18 0-60.27.06a3.67 3.67 0 0 1-4-2.64c-7.17-17.3-14.49-34.55-21.69-51.84C29.71 6.26 33.26.42 39.86 0a4.57 4.57 0 0 0 2.37.26h60.13a4.68 4.68 0 0 0 2.37-.26z"/>
+                        <path d="M23.43 15.54l11.43 27.15c4.29 10.22 8.64 20.42 12.81 30.69.79 2 1.79 2.47 3.79 2.46 21.32-.07 42.63 0 64 0h3.34c-3.43 8.9-9.91 13.41-19.09 13.41-19.09 0-38.18 0-57.28.05-1.87 0-2.88-.5-3.63-2.29-7-16.85-14-33.71-21.18-50.47-2.55-5.92-2.26-11.11 2-16 1.23-1.48 2.32-3.07 3.81-5z"/>
+                        <path d="M7.45 36.34l15.4 36.74c3.15 7.53 6.37 15 9.4 22.61.75 1.9 1.75 2.49 3.75 2.48 20.7-.09 41.41-.06 62.11-.06h3.35c-2 7.28-9.82 13.39-17.07 13.4-17.47 0-34.94-.05-52.42 0-5.18 0-8.59-2.16-10.57-6.92-6.7-16.1-13.5-32.16-20.19-48.26a13.59 13.59 0 0 1 1.87-14.24c1.34-1.75 2.67-3.51 4.37-5.75z"/>
+                    </svg>
+                    <h1 id="hero-title">Sinking-Admin 系统安装</h1>
+                </div>
+                <p class="hero-sub" id="hero-sub">按步骤完成数据库、缓存队列与管理员配置，初始化后即刻启用服务。</p>
+            </div>
+
+            <div class="hero-visual" aria-hidden="true">
+                <svg viewBox="0 0 480 132" focusable="false">
+                    <defs>
+                        <linearGradient id="hero-flow-grad" x1="38" y1="90" x2="456" y2="52" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="currentColor" stop-opacity="0"/>
+                            <stop offset=".24" stop-color="currentColor" stop-opacity=".24"/>
+                            <stop offset=".58" stop-color="currentColor" stop-opacity=".7"/>
+                            <stop offset="1" stop-color="currentColor" stop-opacity=".04"/>
+                        </linearGradient>
+                    </defs>
+                    <path class="flow-line flow-secondary flow-detail" d="M34 108C116 87 139 29 229 35S346 107 468 52"/>
+                    <path class="flow-line flow-dash flow-detail" d="M60 30C143 28 174 84 255 86S371 38 454 72"/>
+                    <path class="flow-line flow-primary" stroke="url(#hero-flow-grad)" d="M26 88C106 84 143 49 215 51S324 94 457 58"/>
+                    <path class="flow-line flow-signal" d="M26 88C106 84 143 49 215 51S324 94 457 58"/>
+                    <g transform="translate(154 57)"><circle class="node-halo" r="13"/><circle class="node-core" r="3.4"/></g>
+                    <g class="flow-detail" transform="translate(282 78)"><circle class="node-halo" r="10"/><circle class="node-core" r="2.8"/></g>
+                    <g transform="translate(390 67)"><circle class="node-halo" r="14"/><circle class="node-core" r="3.6"/></g>
+                </svg>
+            </div>
+
+            <div class="hero-actions">
+                <button type="button" class="theme-btn" id="theme-toggle" aria-label="切换主题模式">
+                    <svg id="theme-icon" viewBox="0 0 24 24" aria-hidden="true"></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="main-body">
+            <aside class="left-menu" aria-label="安装步骤">
+                <ol class="menu-list" id="stepper">
+                    <li class="menu-item" data-step="0" data-state="active">
+                        <button type="button" class="menu-btn" data-goto="0">
+                            <span class="menu-num">
+                                <span class="num-digit">1</span>
+                                <svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                            </span>
+                            <span class="menu-text">
+                                <span class="menu-title">数据库配置</span>
+                                <span class="menu-sub">MySQL 主从与库名</span>
+                            </span>
+                        </button>
+                    </li>
+                    <li class="menu-item" data-step="1" data-state="pending">
+                        <button type="button" class="menu-btn" data-goto="1">
+                            <span class="menu-num">
+                                <span class="num-digit">2</span>
+                                <svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                            </span>
+                            <span class="menu-text">
+                                <span class="menu-title">缓存与队列</span>
+                                <span class="menu-sub">Redis 连接参数</span>
+                            </span>
+                        </button>
+                    </li>
+                    <li class="menu-item" data-step="2" data-state="pending">
+                        <button type="button" class="menu-btn" data-goto="2">
+                            <span class="menu-num">
+                                <span class="num-digit">3</span>
+                                <svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                            </span>
+                            <span class="menu-text">
+                                <span class="menu-title">超级管理员</span>
+                                <span class="menu-sub">账号设置与确认</span>
+                            </span>
+                        </button>
+                    </li>
+                    <li class="menu-item" data-step="3" data-state="pending">
+                        <button type="button" class="menu-btn" disabled>
+                            <span class="menu-num">
+                                <span class="num-digit">4</span>
+                                <svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                                <svg class="icon-error" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"/></svg>
+                            </span>
+                            <span class="menu-text">
+                                <span class="menu-title" id="step4-title">完成安装</span>
+                                <span class="menu-sub" id="step4-sub">启用业务服务</span>
+                            </span>
+                        </button>
+                    </li>
+                </ol>
+
+                <div class="mini-manifest" aria-label="当前配置摘要">
+                    <div class="mini-title">当前配置</div>
+                    <div class="mini-rows">
+                        <div class="mini-row"><span class="mini-k">MySQL</span><span class="mini-v" data-bind="mysql_short">127.0.0.1:3306</span></div>
+                        <div class="mini-row"><span class="mini-k">Redis</span><span class="mini-v" data-bind="redis_short">127.0.0.1:6379</span></div>
+                        <div class="mini-row"><span class="mini-k">管理员</span><span class="mini-v" data-bind="admin_short">admin</span></div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="right-pane">
+                <form id="install" method="post" action="/install" autocomplete="off">
+                    <fieldset id="fields">
+                        <!-- Step 1: MySQL -->
+                        <section class="pane" data-pane="0">
+                            <div class="pane-head">
+                                <div class="pane-title-row">
+                                    <h2>数据库配置</h2>
+                                    <button type="button" class="pane-btn" id="toggle" aria-expanded="false" aria-controls="slave">
+                                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>
+                                        <span id="toggle-text">配置从库</span>
+                                    </button>
+                                </div>
+                                <p>填写 MySQL 主库连接信息，安装时将自动检测连通性并建表。</p>
+                            </div>
+
+                            <div class="grid grid-host">
+                                <label class="field">
+                                    <span class="field-label"><span class="req">主库地址</span></span>
+                                    <input name="mysql_master" value="127.0.0.1" placeholder="多个地址用英文逗号分隔" data-trim required>
+                                </label>
+                                <label class="field">
+                                    <span class="field-label"><span class="req">端口</span></span>
+                                    <input name="mysql_port" type="number" min="1" max="65535" value="3306" required>
+                                </label>
+                            </div>
+
+                            <label class="field" id="slave" hidden>
+                                <span class="field-label"><span>从库地址</span><span class="opt">选填 · 读写分离</span></span>
+                                <input name="mysql_slave" placeholder="多个地址用英文逗号分隔，与主库共用端口和账号" data-trim>
+                            </label>
+
+                            <div class="grid">
+                                <label class="field">
+                                    <span class="field-label"><span class="req">数据库名</span></span>
+                                    <input name="mysql_name" value="sinking_admin" maxlength="64" data-trim required>
+                                </label>
+                                <label class="field">
+                                    <span class="field-label"><span class="req">用户名</span></span>
+                                    <input name="mysql_user" value="root" data-trim required>
+                                </label>
+                            </div>
+
+                            <div class="grid grid-full">
+                                <label class="field">
+                                    <span class="field-label"><span>数据库密码</span><span class="opt">无密码可留空</span></span>
+                                    <div class="secret-wrap">
+                                        <input name="mysql_pwd" type="password" autocomplete="new-password" placeholder="请输入数据库密码">
+                                        <button type="button" class="eye-btn" data-toggle-secret data-secret-label="密码" aria-label="显示密码" aria-pressed="false"></button>
+                                    </div>
+                                </label>
+                            </div>
+                        </section>
+
+                        <!-- Step 2: Redis -->
+                        <section class="pane" data-pane="1" hidden>
+                            <div class="pane-head">
+                                <div class="pane-title-row">
+                                    <h2>缓存与队列</h2>
+                                    <button type="button" class="pane-btn" id="test-btn">测试连接</button>
+                                </div>
+                                <p>填写 Redis 服务连接信息，用于会话缓存与异步队列。</p>
+                            </div>
+
+                            <div class="grid grid-host">
+                                <label class="field">
+                                    <span class="field-label"><span class="req">Redis 地址</span></span>
+                                    <input name="redis_host" value="127.0.0.1" data-trim required>
+                                </label>
+                                <label class="field">
+                                    <span class="field-label"><span class="req">端口</span></span>
+                                    <input name="redis_port" type="number" min="1" max="65535" value="6379" required>
+                                </label>
+                            </div>
+
+                            <div class="grid">
+                                <label class="field">
+                                    <span class="field-label"><span class="req">库号 (DB)</span></span>
+                                    <input name="redis_db" type="number" min="0" value="0" required>
+                                </label>
+                                <label class="field">
+                                    <span class="field-label"><span>Redis 密码</span><span class="opt">无密码可留空</span></span>
+                                    <div class="secret-wrap">
+                                        <input name="redis_pwd" type="password" autocomplete="new-password" placeholder="请输入访问密码">
+                                        <button type="button" class="eye-btn" data-toggle-secret data-secret-label="密码" aria-label="显示密码" aria-pressed="false"></button>
+                                    </div>
+                                </label>
+                            </div>
+                            <p class="field-help">测试连接会同时检查 MySQL 和 Redis，不会建库或保存配置。</p>
+                            <p class="field-help" id="test-result" role="status" hidden></p>
+                        </section>
+
+                        <!-- Step 3: Super Admin & Confirm -->
+                        <section class="pane" data-pane="2" hidden>
+                            <div class="pane-head">
+                                <div class="pane-title-row">
+                                    <h2>超级管理员</h2>
+                                </div>
+                                <p>设置初始管理员账号，已有超级管理员时将保留原账号和密码。</p>
+                            </div>
+
+                            <div class="grid">
+                                <label class="field">
+                                    <span class="field-label"><span class="req">登录账号</span></span>
+                                    <input name="account" value="admin" pattern="[A-Za-z0-9]{5,20}" title="请输入 5 至 20 位英文字母或数字" data-trim required>
+                                    <p class="field-help">5 至 20 位英文字母或数字。</p>
+                                </label>
+                                <label class="field">
+                                    <span class="field-label"><span>初始密码</span><span class="opt">留空自动生成</span></span>
+                                    <div class="secret-wrap">
+                                        <input name="password" type="password" autocomplete="new-password" placeholder="6 至 20 个字符" minlength="6" maxlength="20">
+                                        <button type="button" class="eye-btn" data-toggle-secret data-secret-label="密码" aria-label="显示密码" aria-pressed="false"></button>
+                                    </div>
+                                    <p class="field-help">自动生成的密码仅展示一次。</p>
+                                </label>
+                            </div>
+
+                            <div class="review-table" aria-label="参数核对">
+                                <div class="review-row">
+                                    <span class="review-k">MySQL</span>
+                                    <span class="review-v" data-bind="mysql_full">root@127.0.0.1:3306 / sinking_admin</span>
+                                    <button type="button" class="link-edit" data-jump="0">修改</button>
+                                </div>
+                                <div class="review-row">
+                                    <span class="review-k">Redis</span>
+                                    <span class="review-v" data-bind="redis_full">127.0.0.1:6379 · DB 0</span>
+                                    <button type="button" class="link-edit" data-jump="1">修改</button>
+                                </div>
+                            </div>
+                        </section>
+                    </fieldset>
+
+                    <div class="alert" id="alert" role="alert" hidden>
+                        <span id="alert-text"></span>
+                        <button type="button" class="alert-fix" id="alert-fix" hidden></button>
+                    </div>
+
+                    <footer class="actions">
+                        <div class="actions-left">
+                            <button type="button" class="btn-default" id="prev-btn" hidden>上一步</button>
+                            <span class="status" id="status">第 1 / 3 步</span>
+                        </div>
+                        <button class="btn-primary" id="next-btn" type="button">
+                            <span class="btn-spin" aria-hidden="true"></span>
+                            <span id="next-text">下一步</span>
+                        </button>
+                    </footer>
+
+                    <noscript>请启用 JavaScript 后刷新页面。</noscript>
+                </form>
+
+                <!-- Step 4a: Installing -->
+                <section class="result-view" id="installing" hidden aria-live="polite" aria-labelledby="installing-heading">
+                    <div class="result-icon is-loading" aria-hidden="true">
+                        <span class="result-spinner"></span>
+                    </div>
+                    <h2 class="result-title" id="installing-heading">正在初始化系统</h2>
+                    <p class="result-sub">正在校验数据库与缓存连接、初始化数据表并写入配置，请勿关闭页面…</p>
+                </section>
+
+                <!-- Step 4b: Success -->
+                <section class="result-view" id="success" hidden aria-labelledby="done-heading">
+                    <div class="result-icon is-success" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5.5 12.5 10 17 18.5 7.5"/></svg>
+                    </div>
+                    <h2 class="result-title" id="done-heading">安装完成</h2>
+                    <p class="result-sub" id="result"></p>
+
+                    <div class="result-panel" id="credentials" hidden>
+                        <div class="cred-row">
+                            <span class="cred-label">登录账号</span>
+                            <code class="cred-value" id="account"></code>
+                            <button type="button" class="copy-btn" data-copy="account">复制</button>
+                        </div>
+                        <div class="cred-row" id="secret" hidden>
+                            <span class="cred-label">初始密码</span>
+                            <code class="cred-value" id="password"></code>
+                            <button type="button" class="copy-btn" data-copy="password">复制</button>
+                        </div>
+                        <div class="result-tip" id="secret-warn" hidden>
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 5v3.5M8 11.2h.01"/></svg>
+                            <span>初始密码仅展示一次，离开页面后无法再次查看，请妥善保存。</span>
+                        </div>
+                    </div>
+
+                    <div class="result-actions">
+                        <a class="btn-primary" id="enter-admin" href="/#/admin/login">登录后台</a>
+                        <a class="btn-default" href="/">访问首页</a>
+                    </div>
+                </section>
+
+                <!-- Step 4c: Failure -->
+                <section class="result-view" id="failure" hidden role="alert" aria-labelledby="fail-heading">
+                    <div class="result-icon is-error" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M7.5 7.5 16.5 16.5M16.5 7.5 7.5 16.5"/></svg>
+                    </div>
+                    <h2 class="result-title" id="fail-heading">安装失败</h2>
+                    <p class="result-sub" id="fail-hint"></p>
+
+                    <div class="result-panel is-error">
+                        <div class="error-body">
+                            <div class="error-head">
+                                <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.2h.01"/></svg>
+                                <span>安装提示</span>
+                            </div>
+                            <p class="error-msg" id="fail-message"></p>
+                        </div>
+                        <div class="error-context">
+                            <div class="error-ctx-row">
+                                <span class="error-ctx-k">MySQL</span>
+                                <span class="error-ctx-v" data-bind="mysql_full"></span>
+                            </div>
+                            <div class="error-ctx-row">
+                                <span class="error-ctx-k">Redis</span>
+                                <span class="error-ctx-v" data-bind="redis_full"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="result-actions">
+                        <button type="button" class="btn-primary" id="fail-fix">修改配置</button>
+                        <button type="button" class="btn-default" id="fail-retry">重新安装</button>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const form = document.getElementById('install');
+        const fields = document.getElementById('fields');
+        const stepper = document.getElementById('stepper');
+        const stepItems = Array.from(document.querySelectorAll('.menu-item'));
+        const panes = Array.from(document.querySelectorAll('.pane'));
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const nextText = document.getElementById('next-text');
+        const status = document.getElementById('status');
+        const testBtn = document.getElementById('test-btn');
+        const testResult = document.getElementById('test-result');
+        const alertBox = document.getElementById('alert');
+        const alertText = document.getElementById('alert-text');
+        const alertFix = document.getElementById('alert-fix');
+        const toggleBtn = document.getElementById('toggle');
+        const toggleText = document.getElementById('toggle-text');
+        const slaveField = document.getElementById('slave');
+        const heroEyebrow = document.getElementById('hero-eyebrow');
+        const heroEyebrowText = document.getElementById('hero-eyebrow-text');
+        const heroSub = document.getElementById('hero-sub');
+        const step4Title = document.getElementById('step4-title');
+        const step4Sub = document.getElementById('step4-sub');
+        const installingView = document.getElementById('installing');
+        const successView = document.getElementById('success');
+        const failureView = document.getElementById('failure');
+        const failHeading = document.getElementById('fail-heading');
+        const failHint = document.getElementById('fail-hint');
+        const failMessage = document.getElementById('fail-message');
+        const failFixBtn = document.getElementById('fail-fix');
+        const failRetryBtn = document.getElementById('fail-retry');
+
+        const defaultHeroSub = '按步骤完成数据库、缓存队列与管理员配置，初始化后即刻启用服务。';
+        const totalConfigSteps = panes.length;
+        let currentStep = 0;
+        let maxVisited = 0;
+        let submitting = false;
+        let installed = false;
+        let failed = false;
+        let failTargetStep = 2;
+        let failErrorText = '';
+        let fixTargetStep = -1;
+
+        /* Theme switcher synced with sinking-antd localStorage("theme") */
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const mediaDark = window.matchMedia('(prefers-color-scheme: dark)');
+        const modeCycle = { auto: 'light', light: 'dark', dark: 'auto' };
+        const modeMeta = {
+            auto: { label: '跟随系统', icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>' },
+            light: { label: '亮色风格', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>' },
+            dark: { label: '暗色风格', icon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>' }
+        };
+
+        function getStoredMode() {
+            try {
+                const value = localStorage.getItem('theme');
+                return value === 'light' || value === 'dark' ? value : 'auto';
+            } catch (_) {
+                return 'auto';
+            }
+        }
+
+        function applyTheme(mode, immediate) {
+            const root = document.documentElement;
+            if (immediate) root.classList.add('theme-switching');
+            const dark = mode === 'dark' || (mode === 'auto' && mediaDark.matches);
+            root.dataset.theme = dark ? 'dark' : 'light';
+            const meta = modeMeta[mode] || modeMeta.auto;
+            themeIcon.innerHTML = meta.icon;
+            themeToggle.title = meta.label;
+            themeToggle.setAttribute('aria-label', '切换主题，当前为' + meta.label);
+            if (immediate) {
+                requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+            }
+        }
+
+        let currentMode = getStoredMode();
+        applyTheme(currentMode, false);
+
+        themeToggle.addEventListener('click', () => {
+            currentMode = modeCycle[currentMode] || 'auto';
+            try { localStorage.setItem('theme', currentMode); } catch (_) {}
+            applyTheme(currentMode, true);
+        });
+        mediaDark.addEventListener('change', () => {
+            if (currentMode === 'auto') applyTheme('auto', true);
+        });
+
+        /* Password visibility toggles */
+        const eyeOpen = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        const eyeOff = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M9.9 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a18.2 18.2 0 0 1-3.9 4.8M6.5 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.8"/></svg>';
+
+        document.querySelectorAll('[data-toggle-secret]').forEach(btn => {
+            const noun = btn.dataset.secretLabel || '密码';
+            btn.innerHTML = eyeOpen;
+            btn.addEventListener('click', () => {
+                const input = btn.previousElementSibling;
+                if (!input || input.disabled) return;
+                const showing = input.type === 'text';
+                input.type = showing ? 'password' : 'text';
+                btn.innerHTML = showing ? eyeOpen : eyeOff;
+                btn.setAttribute('aria-pressed', String(!showing));
+                btn.setAttribute('aria-label', (showing ? '显示' : '隐藏') + noun);
+            });
+        });
+
+        /* Slave toggle */
+        function showSlave(open, shouldFocus) {
+            slaveField.hidden = !open;
+            toggleBtn.setAttribute('aria-expanded', String(open));
+            toggleText.textContent = open ? '收起从库' : '配置从库';
+            if (open && shouldFocus) {
+                slaveField.querySelector('input')?.focus();
+            }
+        }
+        toggleBtn.addEventListener('click', () => showSlave(slaveField.hidden, true));
+
+        function setError(message, jumpStep, jumpLabel) {
+            if (message) {
+                alertText.textContent = message;
+                alertBox.hidden = false;
+                if (typeof jumpStep === 'number' && jumpStep >= 0 && jumpStep !== currentStep) {
+                    fixTargetStep = jumpStep;
+                    alertFix.textContent = jumpLabel || '前往修改';
+                    alertFix.hidden = false;
+                } else {
+                    fixTargetStep = -1;
+                    alertFix.hidden = true;
+                }
+            } else {
+                alertBox.hidden = true;
+                alertText.textContent = '';
+                alertFix.hidden = true;
+                fixTargetStep = -1;
+            }
+        }
+
+        alertFix.addEventListener('click', () => {
+            if (fixTargetStep >= 0) goToStep(fixTargetStep, true);
+        });
+
+        /* Live summary binding */
+        function setBind(key, text) {
+            document.querySelectorAll('[data-bind="' + key + '"]').forEach(el => {
+                el.textContent = text;
+                el.title = text;
+            });
+        }
+
+        function updateSummary() {
+            const master = form.elements.mysql_master.value.trim() || '-';
+            const hostFirst = master.split(',')[0].trim() || '-';
+            const slave = form.elements.mysql_slave.value.trim();
+            const port = form.elements.mysql_port.value || '3306';
+            const dbName = form.elements.mysql_name.value.trim() || '-';
+            const user = form.elements.mysql_user.value.trim() || '-';
+            const rHost = form.elements.redis_host.value.trim() || '-';
+            const rPort = form.elements.redis_port.value || '6379';
+            const rDb = form.elements.redis_db.value === '' ? '0' : form.elements.redis_db.value;
+            const account = form.elements.account.value.trim() || 'admin';
+
+            setBind('mysql_short', hostFirst + ':' + port);
+            setBind('redis_short', rHost + ':' + rPort);
+            setBind('admin_short', account);
+            setBind('mysql_full', user + '@' + hostFirst + ':' + port + ' / ' + dbName + (slave ? ' (+从库)' : ''));
+            setBind('redis_full', rHost + ':' + rPort + ' · DB ' + rDb + (form.elements.redis_pwd.value ? ' · 已设密码' : ''));
+        }
+
+        form.addEventListener('input', event => {
+            if (event.target instanceof HTMLInputElement) {
+                event.target.classList.remove('is-invalid');
+                if (currentStep < 2) testResult.hidden = true;
+                setError('');
+            }
+            if (!installed) updateSummary();
+        });
+
+        /* Step validation */
+        function validatePane(index) {
+            const pane = panes[index];
+            if (!pane) return true;
+            const inputs = Array.from(pane.querySelectorAll('input'));
+            for (const input of inputs) {
+                if (input.closest('[hidden]')) continue;
+                if (!input.checkValidity()) {
+                    input.classList.add('is-invalid');
+                    input.reportValidity();
+                    return false;
+                }
+                input.classList.remove('is-invalid');
+            }
+            if (index === 2) {
+                const pwd = form.elements.password.value;
+                if (pwd && new TextEncoder().encode(pwd).length > 72) {
+                    form.elements.password.classList.add('is-invalid');
+                    setError('初始密码长度不能超过 72 个字节，请适当缩短后重试。');
+                    form.elements.password.focus();
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function renderStep() {
+            const isLast = currentStep === totalConfigSteps - 1;
+            panes.forEach((pane, idx) => {
+                pane.hidden = idx !== currentStep;
+            });
+
+            stepItems.forEach((item, idx) => {
+                if (idx >= totalConfigSteps) {
+                    if (installed) {
+                        item.dataset.state = 'done';
+                        step4Title.textContent = '安装完成';
+                        step4Sub.textContent = '服务已启用';
+                    } else if (submitting) {
+                        item.dataset.state = 'active';
+                        step4Title.textContent = '正在安装';
+                        step4Sub.textContent = '初始化数据与服务';
+                    } else if (failed) {
+                        item.dataset.state = 'error';
+                        step4Title.textContent = failHeading.textContent;
+                        step4Sub.textContent = failRetryBtn.textContent;
+                    } else {
+                        item.dataset.state = 'pending';
+                        step4Title.textContent = '完成安装';
+                        step4Sub.textContent = '启用业务服务';
+                    }
+                    return;
+                }
+                const btn = item.querySelector('.menu-btn');
+                if (installed || submitting || failed || idx < currentStep) {
+                    item.dataset.state = 'done';
+                    btn.disabled = submitting || installed;
+                } else if (idx === currentStep) {
+                    item.dataset.state = 'active';
+                    btn.disabled = true;
+                } else {
+                    item.dataset.state = 'pending';
+                    btn.disabled = submitting || installed || idx > maxVisited;
+                }
+            });
+
+            prevBtn.hidden = currentStep === 0;
+            status.hidden = currentStep > 0;
+            nextText.textContent = isLast ? '开始安装' : '下一步';
+            if (!installed) updateSummary();
+        }
+
+        function resetHeroHeader() {
+            document.title = '首次安装 · Sinking-Admin';
+            delete heroEyebrow.dataset.state;
+            heroEyebrowText.textContent = 'SYSTEM INITIALIZATION';
+            heroSub.textContent = defaultHeroSub;
+        }
+
+        function goToStep(target, keepError) {
+            if (target < 0 || target >= totalConfigSteps || submitting || installed) return;
+            const leavingFailure = failed;
+            if (!leavingFailure && target === currentStep) return;
+            if (!leavingFailure && target > currentStep) {
+                for (let i = currentStep; i < target; i++) {
+                    if (!validatePane(i)) return;
+                }
+            }
+            if (leavingFailure) {
+                failed = false;
+                failureView.hidden = true;
+                form.hidden = false;
+                resetHeroHeader();
+            }
+            currentStep = target;
+            if (currentStep > maxVisited) maxVisited = currentStep;
+            if (!keepError) setError('');
+            renderStep();
+            const first = panes[currentStep]?.querySelector('input:not([disabled])');
+            if (first && !fields.disabled) {
+                requestAnimationFrame(() => first.focus());
+            }
+        }
+
+        prevBtn.addEventListener('click', () => goToStep(currentStep - 1, false));
+        nextBtn.addEventListener('click', () => {
+            if (nextBtn.disabled) return;
+            if (currentStep < totalConfigSteps - 1) {
+                goToStep(currentStep + 1, false);
+            } else {
+                submitInstall();
+            }
+        });
+
+        stepItems.forEach(item => {
+            const btn = item.querySelector('.menu-btn');
+            if (!btn || !btn.hasAttribute('data-goto')) return;
+            btn.addEventListener('click', () => {
+                const target = Number(btn.dataset.goto);
+                if (!Number.isNaN(target)) goToStep(target, false);
+            });
+        });
+
+        document.querySelectorAll('[data-jump]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = Number(btn.dataset.jump);
+                if (!Number.isNaN(target)) goToStep(target, false);
+            });
+        });
+
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            nextBtn.click();
+        });
+        form.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && event.target.tagName === 'INPUT') {
+                event.preventDefault();
+                nextBtn.click();
+            }
+        });
+
+        async function request(path) {
+            const data = {};
+            for (const input of fields.querySelectorAll('input')) {
+                if (path === '/test' && !/^(mysql|redis)_/.test(input.name)) continue;
+                data[input.name] = input.type === 'number' ? Number(input.value)
+                    : input.hasAttribute('data-trim') ? input.value.trim() : input.value;
+            }
+            const response = await fetch(path, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok || typeof result?.code !== 'number') throw new TypeError('未收到有效响应');
+            if (result.code !== 200) throw new Error(result.message || '请求失败，请稍后重试。');
+            return result.data || {};
+        }
+
+        testBtn.addEventListener('click', async () => {
+            if (fields.disabled || !validatePane(1)) return;
+            setError('');
+            testResult.hidden = true;
+            fields.disabled = prevBtn.disabled = nextBtn.disabled = stepper.inert = true;
+            testBtn.textContent = '测试中…';
+            try {
+                const result = await request('/test');
+                testResult.textContent = result.create_database
+                    ? 'MySQL 和 Redis 连接成功。目标数据库不存在，安装时将尝试创建。'
+                    : 'MySQL 和 Redis 连接成功。';
+                testResult.hidden = false;
+            } catch (error) {
+                setError(error instanceof TypeError ? '连接中断，请稍后重试。' : error.message, detectErrorStep(error.message));
+            } finally {
+                fields.disabled = prevBtn.disabled = nextBtn.disabled = stepper.inert = false;
+                testBtn.textContent = '测试连接';
+            }
+        });
+
+        /* Clipboard copy with HTTP LAN fallback */
+        async function copyText(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+                return;
+            }
+            const area = document.createElement('textarea');
+            area.value = text;
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            try {
+                if (!document.execCommand('copy')) throw new Error('复制失败');
+            } finally {
+                area.remove();
+            }
+        }
+
+        document.querySelectorAll('[data-copy]').forEach(btn => {
+            let timer = 0;
+            btn.addEventListener('click', async () => {
+                const target = document.getElementById(btn.dataset.copy);
+                if (!target || !target.textContent) return;
+                clearTimeout(timer);
+                try {
+                    await copyText(target.textContent);
+                    btn.dataset.copied = 'true';
+                    btn.textContent = '已复制';
+                } catch (_) {
+                    btn.dataset.copied = 'false';
+                    btn.textContent = '请手动复制';
+                }
+                timer = setTimeout(() => {
+                    btn.dataset.copied = 'false';
+                    btn.textContent = '复制';
+                }, 1800);
+            });
+        });
+
+        function detectErrorStep(message) {
+            if (!message) return null;
+            if (/MySQL|数据库|主从|建库|建表/i.test(message)) {
+                return 0;
+            }
+            if (/Redis|缓存/i.test(message)) {
+                return 1;
+            }
+            if (/管理员|账号|密码/i.test(message) && !/MySQL|Redis/i.test(message)) {
+                return 2;
+            }
+            return null;
+        }
+
+        failFixBtn.addEventListener('click', () => {
+            const target = failTargetStep;
+            const err = failErrorText;
+            goToStep(target, true);
+            if (err) setError(err);
+        });
+
+        async function submitInstall() {
+            if (submitting || installed) return;
+            for (let i = 0; i < totalConfigSteps; i++) {
+                const pane = panes[i];
+                const inputs = Array.from(pane.querySelectorAll('input'));
+                const invalid = inputs.find(input => {
+                    if (input.closest('#slave') && slaveField.hidden) return false;
+                    return !input.checkValidity();
+                });
+                if (invalid) {
+                    goToStep(i, false);
+                    invalid.classList.add('is-invalid');
+                    requestAnimationFrame(() => invalid.reportValidity());
+                    return;
+                }
+            }
+            const pwdValue = form.elements.password.value;
+            if (pwdValue && new TextEncoder().encode(pwdValue).length > 72) {
+                goToStep(2, false);
+                form.elements.password.classList.add('is-invalid');
+                setError('初始密码长度不能超过 72 个字节，请适当缩短后重试。');
+                requestAnimationFrame(() => form.elements.password.focus());
+                return;
+            }
+
+            setError('');
+            failed = false;
+            submitting = true;
+            fields.disabled = true;
+            fields.dataset.submitting = 'true';
+            nextBtn.disabled = true;
+            nextBtn.dataset.loading = 'true';
+            form.hidden = true;
+            failureView.hidden = true;
+            successView.hidden = true;
+            installingView.hidden = false;
+            document.title = '正在安装 · Sinking-Admin';
+            delete heroEyebrow.dataset.state;
+            heroEyebrowText.textContent = 'INSTALLING SYSTEM';
+            heroSub.textContent = '正在校验连接并初始化系统数据，请稍候…';
+            renderStep();
+
+            try {
+                const result = await request('/install');
+                installed = true;
+                submitting = false;
+                delete fields.dataset.submitting;
+                updateSummary();
+                form.reset();
+                installingView.hidden = true;
+                successView.hidden = false;
+                document.title = '安装完成 · Sinking-Admin';
+                heroEyebrow.dataset.state = 'done';
+                heroEyebrowText.textContent = 'SYSTEM READY';
+                heroSub.textContent = '系统初始化已完成，核心服务已就绪。';
+                stepper.dataset.complete = 'true';
+                renderStep();
+
+                const hasAccount = !!result.account;
+                const hasPassword = !!result.password;
+                document.getElementById('credentials').hidden = !hasAccount;
+                document.getElementById('account').textContent = result.account || '';
+                document.getElementById('secret').hidden = !hasPassword;
+                document.getElementById('secret-warn').hidden = !hasPassword;
+                document.getElementById('password').textContent = result.password || '';
+                document.getElementById('result').textContent = hasPassword
+                    ? '已创建超级管理员账号并生成随机初始密码，请妥善保存后登录后台。'
+                    : hasAccount
+                        ? '已创建超级管理员账号，请使用设置的账号和密码登录后台。'
+                        : '已保留原有超级管理员，请使用原账号和密码登录后台。';
+
+                document.getElementById('enter-admin').focus();
+            } catch (error) {
+                submitting = false;
+                failed = true;
+                fields.disabled = false;
+                delete fields.dataset.submitting;
+                nextBtn.disabled = false;
+                nextBtn.dataset.loading = 'false';
+
+                const uncertain = error instanceof TypeError;
+                const message = uncertain
+                    ? '请先刷新首页确认安装状态。若已安装但未收到随机密码，可在服务目录执行 ./server pwd 重置。'
+                    : error.message;
+                const hintStep = uncertain ? null : detectErrorStep(message);
+                failErrorText = message;
+                failTargetStep = hintStep !== null ? hintStep : 2;
+                failHeading.textContent = uncertain ? '安装结果待确认' : '安装失败';
+                failHint.textContent = uncertain ? '未收到完整响应，安装可能已完成。' : '请核对以下信息后重试。';
+                failMessage.textContent = message;
+
+                failFixBtn.hidden = uncertain;
+                failRetryBtn.textContent = uncertain ? '刷新首页' : '重新安装';
+                failRetryBtn.onclick = uncertain ? () => location.reload() : submitInstall;
+                if (hintStep !== null) {
+                    failFixBtn.className = 'btn-primary';
+                    failRetryBtn.className = 'btn-default';
+                } else {
+                    failFixBtn.className = 'btn-default';
+                    failRetryBtn.className = 'btn-primary';
+                }
+
+                installingView.hidden = true;
+                failureView.hidden = false;
+                document.title = failHeading.textContent + ' · Sinking-Admin';
+                heroEyebrow.dataset.state = 'error';
+                heroEyebrowText.textContent = uncertain ? 'CHECK STATUS' : 'INSTALL FAILED';
+                heroSub.textContent = uncertain ? '请确认网络连接并刷新首页。' : '安装未能完成，请根据失败原因修正配置后重试。';
+                renderStep();
+
+                (hintStep !== null ? failFixBtn : failRetryBtn).focus();
+            }
+        }
+
+        window.addEventListener('pageshow', event => {
+            if (event.persisted) location.reload();
+        });
+
+        // 登录地址只改变锚点，需要重新请求首页以加载业务页面。
+        document.getElementById('enter-admin').addEventListener('click', event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            history.replaceState(null, '', event.currentTarget.href);
+            location.reload();
+        });
+
+        renderStep();
+    })();
+</script>
+</body>
+</html>

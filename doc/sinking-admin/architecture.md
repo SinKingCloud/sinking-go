@@ -20,6 +20,9 @@
 
 ## 目录分工
 
+- [应用入口](../../sinking-admin/server/app/app.go) 加载配置并创建 HTTP 服务。`mysql.master` 和 `redis.host` 都已配置时，程序连接 MySQL 和 Redis，绑定端口后调用 [`bootstrap.Start`](../../sinking-admin/server/bootstrap/bootstrap.go)，依次执行 `queue.Init()`、`service.Init()` 和 `service.Start(stop)`。
+- 任一地址缺失时，只开放[安装路由](../../sinking-admin/server/app/http/route/install.go)。[安装控制器的 Install](../../sinking-admin/server/app/http/controller/install/install.go) 先将配置写入同目录的临时文件，再连接 Redis 和 MySQL，初始化缺失的表。在同一事务内查询超级管理员，仅在账号不存在时创建。随后调用 `bootstrap.Start` 启动业务，再用临时文件替换正式配置。启动或替换失败时会回滚新建的管理员。事务提交成功后，`onSuccess()` 通知 HTTP 服务在原端口切换到业务路由。
+- [HTTP 服务](../../sinking-admin/server/app/http/http.go) 使用标准库 `http.Server` 接管 Sinking-Web，负责监听、就绪通知和优雅停机。停机时先等待 HTTP 请求结束，应用再关闭业务服务、MySQL 和 Redis。
 - [app/http/route](../../sinking-admin/server/app/http/route/app.go) 注册各模块路由。个人资料与账户安全使用同一组控制器，登录中间件按入口选择前台或后台账号。
 - [app/service](../../sinking-admin/server/app/service/service.go) 按业务职责组织。同一业务流程涉及的多表操作共享事务和锁。分配角色时，`service.Admin.AssignRole` 先锁定管理员，从主库确认账号存在，再由 `service.Rbac.AssignRoleToUser` 锁定相关角色，在事务中更新角色关联。后台中间件通过 `service.Rbac.CheckUserHasPermission` 校验接口访问权限。
 - [app/repository](../../sinking-admin/server/app/repository) 按表划分，26 张表对应 26 个仓储和 26 个[模型](../../sinking-admin/server/app/model)。例如 `config`、`admin_config` 和 `user_config` 分别读写系统、管理员和前台用户配置，三个仓储都注入 Config。
@@ -45,7 +48,7 @@ Pay、User 和 Admin 在初始化时分别调用 `taskService.Register`，注册
 
 ## 数据表
 
-[建表脚本](../../sinking-admin/server/public/sql/install.sql) 沿用 Panel 的命名习惯，统一使用 `cloud_` 前缀，按业务归属命名。例如 `cloud_rbac_roles` 保存角色定义，`cloud_rbac_user_roles` 保存管理员与角色的关联。仓储目录和模型文件使用去掉 `cloud_` 后的单数形式。
+[建表脚本](../../sinking-admin/server/public/install/install.sql) 沿用 Panel 的命名习惯，统一使用 `cloud_` 前缀，按业务归属命名。例如 `cloud_rbac_roles` 保存角色定义，`cloud_rbac_user_roles` 保存管理员与角色的关联。仓储目录和模型文件使用去掉 `cloud_` 后的单数形式。
 
 | 业务 | 表名 |
 | --- | --- |
@@ -61,7 +64,9 @@ Pay、User 和 Admin 在初始化时分别调用 `taskService.Register`，注册
 
 后台请求先校验管理员登录状态，超级管理员直接通过权限检查。对其他管理员，RBAC 按完整路径查权限。没有对应记录时放行，且不缓存空结果，避免异步注册完成后仍按未注册路径放行。有记录时要求至少一个启用的角色具备该权限编码。查询权限记录出错时拒绝访问。
 
-新接口的权限尚未写入或注册失败时，只要该路径仍无权限记录，所有已登录管理员都能访问。上线前可通过 `/admin/permission/list` 核对记录。启动时不自动建表、创建超级管理员或生成默认菜单。
+新接口的权限尚未写入或注册失败时，只要该路径仍无权限记录，所有已登录管理员都能访问。上线前可通过 `/admin/permission/list` 核对记录。
+
+[首次网页安装](quickstart.md#首次网页安装)会创建缺失的表和超级管理员，保留已有的超级管理员。直接启动业务服务时不执行建表脚本。安装和正常启动都不会生成默认菜单。
 
 ## 增加一个后台只读接口
 

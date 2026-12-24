@@ -6,9 +6,11 @@
 
 ## 初始化
 
-[bootstrap.LoadDatabase](../../../../sinking-admin/server/bootstrap/database.go) 读取 `mysql.master`、`mysql.slave`、`mysql.port`、`mysql.user`、`mysql.pwd`、`mysql.name`。配置文件和环境变量示例见 [MySQL 和 Redis 节点配置](../../operations.md#mysql-和-redis-节点配置)。构造函数只建立连接，不会自动执行[建表脚本](../../../../sinking-admin/server/public/sql/install.sql)。
+[bootstrap.LoadDatabase](../../../../sinking-admin/server/bootstrap/database.go) 读取 `mysql.master`、`mysql.slave`、`mysql.port`、`mysql.user`、`mysql.pwd`、`mysql.name`。配置文件和环境变量示例见 [MySQL 和 Redis 节点配置](../../operations.md#mysql-和-redis-节点配置)。构造函数只建立连接，不会自动执行[建表脚本](../../../../sinking-admin/server/public/install/install.sql)。
 
 `NewMysql(master, slave []string, port, user, pwd, database string) *Database` 接收主库和从库地址列表。至少配置一个可写主库，只有一个数据库时可给 `slave` 传 `nil`。各节点共用端口、账号、密码和库名。主机列表里只填域名或 IP，端口统一填在 `mysql.port`。
+
+每个节点首次连接和握手的超时为 5 秒。任一节点初始化失败时，`NewMysql` 会关闭本次创建的全部连接池，并通过 `DbError` 返回错误。网页测试和正式安装都使用这个方法。测试连接不会建库，正式安装遇到缺库时才会尝试在首个主库上创建数据库。
 
 下例供独立工具连接一主两从的开发环境。连接成功后由调用方在使用结束时调用 `db.Close()`。服务内部直接复用已有实例。
 
@@ -44,7 +46,7 @@ GORM 的 `dbresolver.RandomPolicy` 在对应节点中随机选择连接。新增
 | 连接 | 通过 TCP 连接，字符集为 `utf8mb4`。 |
 | 时间 | `ParseTime=true`，按 `time.Local` 读取日期和时间。 |
 | 更新行数 | UPDATE 的 `RowsAffected` 按实际修改的行数计数。 |
-| 连接池 | 默认连接池最多打开 10000 个连接，最多保留 1000 个空闲连接，连接最长生命周期 10 分钟。 |
+| 连接池 | 每个节点的连接池最多打开 10000 个连接，最多保留 1000 个空闲连接，连接最长生命周期 10 分钟。 |
 | 日志 | GORM 日志级别为 `Silent`。查询和写入后要检查 `.Error`。 |
 
 ## 分批写入示例

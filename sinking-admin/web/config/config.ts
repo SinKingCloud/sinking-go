@@ -7,7 +7,7 @@ export default defineConfig({
     routes: routes,
     base: defaultSettings.basePath,
     publicPath: defaultSettings.basePath,  //静态资源基本路径
-    outputPath: '../server/public/dist' + defaultSettings.basePath,//资源输出路径
+    outputPath: './dist' + defaultSettings.basePath,//资源输出路径
     plugins: [
         '@umijs/plugins/dist/model',
     ],

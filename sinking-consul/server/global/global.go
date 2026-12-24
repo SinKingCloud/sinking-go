@@ -4,7 +4,6 @@ import (
 	"log"
 
 	"server/app/util/cache"
-	"server/app/util/daemon"
 	"server/app/util/database"
 
 	"github.com/spf13/viper"
@@ -16,5 +15,4 @@ type Application struct {
 	Config   *viper.Viper
 	Cache    cache.Interface
 	Log      *log.Logger
-	Daemon   *daemon.Daemon
 }

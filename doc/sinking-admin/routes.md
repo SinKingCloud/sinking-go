@@ -6,7 +6,19 @@
 
 [System (2)](#system) · [Auth (6)](#auth) · [Admin (80)](#admin) · [User (20)](#user) · [Storage (3)](#storage) · [Pay (2)](#pay) · [Callback (2)](#callback) · [Socket (1)](#socket)
 
-路由使用 `ANY` 注册。普通业务请求可用 POST 发送 JSON，文件上传使用 multipart 表单，支付与认证回调遵循通道协议，WebSocket 通过 HTTP 升级。浏览器页面的 `/#/` 前缀不属于 API。
+启动时缺少 MySQL 主库地址 `mysql.master` 或 Redis 地址 `redis.host`，只开放以下三个 [`ANY` 安装路由](../../sinking-admin/server/app/http/route/install.go)。完成[网页安装](quickstart.md#首次网页安装)后，同一端口切换到业务路由。
+
+| 路径 | 页面调用方式 | 用途与源码 |
+| --- | --- | --- |
+| `/` | GET | [显示安装页面](../../sinking-admin/server/app/http/controller/install/index.go)，表单自带默认值 |
+| `/test` | POST JSON | [测试 MySQL 和 Redis 连接](../../sinking-admin/server/app/http/controller/install/test.go)，不建库、不建表、不保存配置 |
+| `/install` | POST JSON | [提交安装](../../sinking-admin/server/app/http/controller/install/install.go)，初始化数据库和管理员，保存配置并启用业务路由 |
+
+`/test` 和 `/install` 都使用业务接口的 [`ValidatorAll`](util/context/README.md#绑定与校验) 绑定查询参数、URL 编码表单和 JSON。安装页使用 POST JSON，密码请放在请求体中。`/test` 只接收 MySQL 和 Redis 连接字段，`/install` 还接收管理员账号 `account` 和初始密码 `password`。
+
+两个接口都会核对连接参数与当前进程的[环境变量](operations.md#配置从哪里读)。若提示某一项不一致，请调整表单值，或修改环境变量并重启服务。测试返回 `data.create_database: true` 表示主库连接成功，目标数据库尚不存在，正式安装时才会尝试创建。
+
+业务路由使用 `ANY` 注册。普通业务请求可用 POST 发送 JSON，文件上传使用 multipart 表单，支付与认证回调遵循通道协议，WebSocket 通过 HTTP 升级。浏览器页面的 `/#/` 前缀不属于 API。
 
 ## System
 

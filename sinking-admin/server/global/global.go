@@ -4,7 +4,6 @@ import (
 	"log"
 
 	"server/app/util/cache"
-	"server/app/util/daemon"
 	"server/app/util/database"
 	"server/app/util/redis"
 
@@ -17,5 +16,4 @@ type Application struct {
 	Cache    cache.Interface    //缓存系统
 	Log      *log.Logger        //日志系统
 	Redis    *redis.Client      //redis
-	Daemon   *daemon.Daemon     //进程管理器
 }

@@ -3,8 +3,8 @@ package socket
 import (
 	"encoding/json"
 	"errors"
-	"log"
 	"server/app/util/str"
+	"server/global"
 	"strconv"
 	"time"
 )
@@ -16,7 +16,7 @@ func (s *service) NotifyMessageRefresh(userIds []int64) {
 	}
 	id, err := str.GetSnowWorkIns().TryGetId()
 	if err != nil {
-		log.Println("生成消息提醒编号失败", err)
+		global.App.Log.Println("生成消息提醒编号失败", err)
 		return
 	}
 	err = s.SendMessage(&Message{
@@ -26,7 +26,7 @@ func (s *service) NotifyMessageRefresh(userIds []int64) {
 		Time: time.Now().UnixMilli(),
 	}, userIds)
 	if err != nil {
-		log.Println("发送消息提醒失败", err)
+		global.App.Log.Println("发送消息提醒失败", err)
 	}
 }
 

@@ -11,8 +11,8 @@ import (
 var (
 	//go:embed dist/*
 	dist embed.FS
-	//go:embed sql/install.sql
-	Sql string
+	//go:embed install/*
+	Install embed.FS
 
 	distFileServer = http.FileServer(http.FS(dist))
 )

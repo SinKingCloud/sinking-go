@@ -33,7 +33,7 @@
 | [queue](queue/README.md) | 在实例间投递任务或广播通知 | 单播用 Redis Streams，广播用发布订阅。业务队列在 [app/queue](../../../sinking-admin/server/app/queue/queue.go) 注册 |
 | [cron](cron/README.md) | 在进程内按表达式调度函数 | 多实例任务使用 [Task](../../../sinking-admin/server/app/service/task/lifecycle.go) 调度和投递，执行和去重见[任务消费者](../../../sinking-admin/server/app/service/task/queue.go) |
 | [cmd](cmd/README.md) | 执行受控脚本并收集日志 | `NewScriptExec` 的调用方式见[计划任务执行逻辑](../../../sinking-admin/server/app/service/task/job.go) |
-| [daemon](daemon/README.md) | 管理前后台进程、就绪通知、重启和系统自启动 | [命令入口](../../../sinking-admin/server/app/command/server.go) 创建管理器，[HTTP 服务](../../../sinking-admin/server/app/http/route/server.go) 通知就绪 |
+| [daemon](daemon/README.md) | 管理前后台进程、就绪通知、重启和系统自启动 | [命令入口](../../../sinking-admin/server/app/command/server.go) 创建管理器，[HTTP 服务](../../../sinking-admin/server/app/http/http.go) 通知就绪 |
 | [ipc](ipc/README.md) | 在同一台机器上的进程间建立连接 | [守护进程](../../../sinking-admin/server/app/util/daemon/control.go) 通过 Unix 套接字或 Windows 命名管道查询状态、等待就绪和停止服务 |
 | [platform](platform/README.md) | 安装系统服务前检查当前权限 | `CheckPrivilege` 返回错误时交给命令入口处理 |
 

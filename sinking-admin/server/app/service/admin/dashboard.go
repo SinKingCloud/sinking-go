@@ -3,7 +3,6 @@ package admin
 import (
 	"context"
 	"crypto/rand"
-	"log"
 	"server/global"
 	"strconv"
 	"time"
@@ -30,7 +29,7 @@ func (s *service) Start() {
 		pipe.ZRemRangeByScore(ctx, nodes, "-inf", strconv.FormatInt(now-30, 10))
 		pipe.ZAdd(ctx, nodes, redis.Z{Score: float64(now), Member: node})
 		if _, err := pipe.Exec(ctx); err != nil {
-			log.Println("更新实例心跳失败", err)
+			global.App.Log.Println("更新实例心跳失败", err)
 		}
 	}
 	heartbeat()
@@ -43,7 +42,7 @@ func (s *service) Start() {
 				heartbeat()
 			case <-s.stop:
 				if err := client.ZRem(ctx, nodes, node).Err(); err != nil {
-					log.Println("移除实例心跳失败", err)
+					global.App.Log.Println("移除实例心跳失败", err)
 				}
 				return
 			}

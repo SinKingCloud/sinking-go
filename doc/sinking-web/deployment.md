@@ -45,7 +45,7 @@ if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerC
 
 需要接入服务管理器时，参照 [main.go 的 serve 函数](examples/main.go)。它用 `signal.NotifyContext` 监听 `Ctrl+C` 和 `SIGTERM`，在另一个 goroutine 启动 HTTP 服务，并单独处理监听失败。收到退出信号后，主流程给 `Shutdown` 5 秒等待请求结束，超时再调用 `Close`。
 
-WebSocket 升级后由应用接管连接，`Shutdown` 不会替你断开已接管的连接。需要长期维持连接时，应由业务记录并关闭这些连接。可参考 [Sinking-Admin 的 HTTP 生命周期](../../sinking-admin/server/app/http/route/server.go) 和 [Socket 服务](../../sinking-admin/server/app/service/socket/)。
+WebSocket 升级后由应用接管连接，`Shutdown` 不会替你断开已接管的连接。需要长期维持连接时，应由业务记录并关闭这些连接。可参考 [Sinking-Admin 的 HTTP 生命周期](../../sinking-admin/server/app/http/http.go) 和 [Socket 服务](../../sinking-admin/server/app/service/socket/)。
 
 ## 在本机运行 HTTP 反向代理
 

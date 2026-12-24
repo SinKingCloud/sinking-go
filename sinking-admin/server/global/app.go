@@ -4,7 +4,6 @@ import (
 	"log"
 
 	"server/app/util/cache"
-	"server/app/util/daemon"
 	"server/app/util/database"
 	"server/app/util/redis"
 
@@ -40,11 +39,5 @@ func (a *Application) SetLog(l *log.Logger) *Application {
 // SetRedis 设置Redis客户端实例，支持链式调用
 func (a *Application) SetRedis(r *redis.Client) *Application {
 	a.Redis = r
-	return a
-}
-
-// SetDaemon 设置进程管理器，支持链式调用
-func (a *Application) SetDaemon(manager *daemon.Daemon) *Application {
-	a.Daemon = manager
 	return a
 }

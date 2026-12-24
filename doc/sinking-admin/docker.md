@@ -11,10 +11,15 @@
 ```bash
 cd sinking-admin
 (cd web && yarn install --frozen-lockfile && yarn build)
+mkdir -p server/public/dist
+cp -R web/dist/. server/public/dist/
 test -s server/public/dist/index.html
+ls server/public/dist/umi.*.js
+test -s server/public/install/index.html
+test -s server/public/install/install.sql
 ```
 
-[Umi 配置](../../sinking-admin/web/config/config.ts) 将产物直接写到 `server/public/dist`。Go 在[编译时嵌入](../../sinking-admin/server/public/public.go)该目录。跳过前端构建且目录内只有仓库默认的 `index.html` 时，镜像只带占位首页。修改页面后需要重新构建前端和镜像。
+[`yarn build`](../../sinking-admin/web/package.json) 生成 `web/dist`，随后执行 `cp` 将产物复制到 `server/public/dist`。Go 在[编译时](../../sinking-admin/server/public/public.go)分别嵌入该目录和 [server/public/install](../../sinking-admin/server/public/install/) 中的安装页与建表脚本。跳过前端构建或复制步骤时，安装页仍可使用，安装后的管理首页则是占位页。
 
 ## 2. 构建镜像
 

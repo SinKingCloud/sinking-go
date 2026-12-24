@@ -2,20 +2,39 @@ package bootstrap
 
 import (
 	"errors"
+	"strings"
 
+	"server/app/constant"
+	"server/app/queue"
+	"server/app/service"
 	"server/global"
 )
 
-// Load 加载配置、缓存和数据库
-func Load() error {
+// Load MySQL 主库和 Redis 地址都已配置时才连接业务服务。
+func Load() (installed bool, err error) {
 	LoadLog()
 	if err := LoadConf(); err != nil {
-		return err
+		return false, err
+	}
+	if strings.TrimSpace(global.App.GetConfig(constant.MysqlMaster)) == "" ||
+		strings.TrimSpace(global.App.GetConfig(constant.RedisHost)) == "" {
+		return false, nil
 	}
 	if err := LoadCache(); err != nil {
+		return true, err
+	}
+	return true, LoadDatabase()
+}
+
+// Start 正常启动和首次安装共用同一套启动顺序。
+func Start(stop <-chan struct{}) error {
+	global.App.Log.Println("Redis初始化成功")
+	global.App.Log.Println("MySQL初始化成功")
+	if err := queue.Init(); err != nil {
 		return err
 	}
-	return LoadDatabase()
+	service.Init()
+	return service.Start(stop)
 }
 
 // Close 按加载的逆序释放连接，Cache 和 Redis 共用同一个客户端。

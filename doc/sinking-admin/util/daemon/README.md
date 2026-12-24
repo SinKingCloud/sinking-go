@@ -62,7 +62,19 @@ func NewService(dir string, check func() error) (*daemon.Daemon, error) {
 }
 ```
 
-`Service` 在服务进程中同步执行。项目在 [HTTP 服务](../../../../sinking-admin/server/app/http/route/server.go)开始监听后调用 `global.App.Daemon.Ready()`。初始化失败时直接返回错误。收到停止通知后，[应用入口](../../../../sinking-admin/server/app/app.go)先停止接收请求，等待现有任务完成并释放资源。控制端点在业务清理完成后才释放。
+`Service` 在服务进程中同步执行。Admin 的[命令层](../../../../sinking-admin/server/app/command/server.go)持有 Daemon 实例，通过 `daemon.Lifecycle` 将停止信号和就绪通知传给[应用入口](../../../../sinking-admin/server/app/app.go)。
+
+```go
+manager, err := daemon.NewDaemon(constant.DaemonPath+"/control", constant.DaemonPath+"/server.log", func(stop <-chan struct{}) error {
+	return app.Run(daemon.Lifecycle{Stop: stop, Ready: s.daemon.Ready})
+})
+if err != nil {
+	return err
+}
+s.daemon = manager
+```
+
+安装页面和业务路由共用[HTTP 启停逻辑](../../../../sinking-admin/server/app/http/http.go)。端口绑定成功、路由加载完成并启动 HTTP 服务后，程序调用 `lifecycle.Ready()` 通知启动命令。初始化失败时直接返回错误。`lifecycle.Stop` 关闭后，程序停止接收请求，等待现有请求处理完毕并释放资源，最后关闭控制端点。
 
 ## 运行、停止与重启
 

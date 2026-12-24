@@ -39,10 +39,8 @@ import (
 	"github.com/SinKingCloud/sinking-go/sinking-web"
 )
 
-// LoadRoutes 加载应用路由
-func (s *Server) LoadRoutes() {
-	r := s.engine
-	loadErrorHandle(r)
+// LoadApp 加载业务路由
+func LoadApp(r *sinking_web.Engine) {
 	loadMiddleware(r)
 	loadSystemRoute(r)
 	loadAuthRoute(r)

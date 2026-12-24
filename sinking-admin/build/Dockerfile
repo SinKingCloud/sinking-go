@@ -6,7 +6,7 @@ WORKDIR /app
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 
-# 编译服务并嵌入 server/public/dist 中的页面
+# 编译服务并嵌入 server/public 下的 dist 和 install 资源
 COPY server/ ./
 ARG TARGETOS
 ARG TARGETARCH

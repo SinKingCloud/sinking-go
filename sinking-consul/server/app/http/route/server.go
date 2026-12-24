@@ -3,12 +3,12 @@ package route
 import (
 	"context"
 	"errors"
-	"log"
 	"net"
 	"net/http"
 	"sync"
 	"time"
 
+	"server/app/util/daemon"
 	"server/global"
 
 	"github.com/SinKingCloud/sinking-go/sinking-web"
@@ -46,17 +46,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // Run 等待停止通知或监听异常。
-func (s *Server) Run(stop <-chan struct{}) error {
+func (s *Server) Run(lifecycle daemon.Lifecycle) error {
 	select {
-	case <-stop:
+	case <-lifecycle.Stop:
 		return nil
 	default:
 	}
 	s.start()
-	err := global.App.Daemon.Ready()
+	var err error
+	if lifecycle.Ready != nil {
+		err = lifecycle.Ready()
+	}
 	if err == nil {
 		select {
-		case <-stop:
+		case <-lifecycle.Stop:
 		case <-s.done:
 		}
 	}
@@ -91,7 +94,7 @@ func (s *Server) stop() error {
 	defer cancel()
 	err := s.server.Shutdown(ctx)
 	if err != nil {
-		log.Println("HTTP 服务关闭异常", err)
+		global.App.Log.Println("HTTP 服务关闭异常", err)
 		err = s.server.Close()
 	}
 	<-s.done

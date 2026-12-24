@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"os"
 	"strings"
 	"unicode/utf8"
@@ -29,7 +28,7 @@ func (s *Server) user() error {
 	if err := s.updateAccount(account, ""); err != nil {
 		return fmt.Errorf("重置登录账号失败: %w", err)
 	}
-	log.Println("登录账号重置成功，已清除已有登录会话")
+	fmt.Println("登录账号重置成功，已清除已有登录会话")
 	return nil
 }
 
@@ -45,7 +44,7 @@ func (s *Server) pwd() error {
 	if err := s.updateAccount("", string(password)); err != nil {
 		return fmt.Errorf("重置登录密码失败: %w", err)
 	}
-	log.Println("超级管理员密码设置成功")
+	fmt.Println("超级管理员密码设置成功")
 	return nil
 }
 
@@ -54,8 +53,12 @@ func (s *Server) updateAccount(account string, password string) (err error) {
 	defer func() {
 		err = errors.Join(err, bootstrap.Close())
 	}()
-	if err := bootstrap.Load(); err != nil {
+	installed, err := bootstrap.Load()
+	if err != nil {
 		return err
+	}
+	if !installed {
+		return errors.New("尚未安装，请先启动服务并通过网页完成安装")
 	}
 	defer service.Close()
 	service.Init()
@@ -70,7 +73,9 @@ func (s *Server) requireInteractive(command string) error {
 }
 
 func (s *Server) readAccount(prompt string) (string, error) {
-	fmt.Fprint(os.Stderr, prompt)
+	if _, err := fmt.Fprint(os.Stderr, prompt); err != nil {
+		return "", fmt.Errorf("输出账号提示失败: %w", err)
+	}
 	account, err := bufio.NewReader(os.Stdin).ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
 		return "", fmt.Errorf("读取账号失败: %w", err)
@@ -119,9 +124,14 @@ func (s *Server) readNewPassword(prompt string, confirmPrompt string) ([]byte, e
 }
 
 func (s *Server) readPassword(prompt string) ([]byte, error) {
-	fmt.Fprint(os.Stderr, prompt)
+	if _, err := fmt.Fprint(os.Stderr, prompt); err != nil {
+		return nil, fmt.Errorf("输出密码提示失败: %w", err)
+	}
 	password, err := term.ReadPassword(int(os.Stdin.Fd()))
-	fmt.Fprintln(os.Stderr)
+	if _, writeErr := fmt.Fprintln(os.Stderr); writeErr != nil {
+		clear(password)
+		return nil, errors.Join(err, fmt.Errorf("输出换行失败: %w", writeErr))
+	}
 	if err != nil {
 		clear(password)
 		return nil, fmt.Errorf("读取密码失败: %w", err)

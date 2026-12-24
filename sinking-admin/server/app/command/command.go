@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"log"
 	"strings"
 
 	"server/app/util/daemon"
@@ -26,7 +25,8 @@ const usage = `使用方法:
 
   -h, --help 显示帮助
 
-配置文件保存在当前工作目录的 data/server/application.yml。`
+配置文件保存在当前工作目录的 data/server/application.yml。
+首次运行请使用 server run 或 server start，然后在浏览器打开服务首页完成安装。`
 
 // Server 管理服务运行命令。
 type Server struct {
@@ -36,7 +36,7 @@ type Server struct {
 // Execute 执行服务命令。
 func (s *Server) Execute(args []string) error {
 	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
-		log.Println(usage)
+		fmt.Println(usage)
 		return nil
 	}
 	command := args[0]
@@ -49,7 +49,7 @@ func (s *Server) Execute(args []string) error {
 	options.SetOutput(io.Discard)
 	if err := options.Parse(args[1:]); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
-			log.Println(usage)
+			fmt.Println(usage)
 			return nil
 		}
 		return fmt.Errorf("命令参数错误: %w", err)
@@ -62,7 +62,7 @@ func (s *Server) Execute(args []string) error {
 	}
 	switch command {
 	case "run":
-		log.Println("以前台模式运行服务...")
+		fmt.Println("以前台模式运行服务...")
 		return s.daemon.Run()
 	case "install":
 		return s.install()

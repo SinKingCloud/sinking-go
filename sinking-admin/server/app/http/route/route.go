@@ -1,17 +1,15 @@
 package route
 
 import (
-	"net"
-	"strconv"
-
 	"server/global"
 
 	"github.com/SinKingCloud/sinking-go/sinking-web"
 )
 
-// loadErrorHandle 设置错误回调
-func loadErrorHandle(s *sinking_web.Engine) {
-	//设置错误回调
+// New 创建路由引擎，统一调试模式和错误响应。
+func New() *sinking_web.Engine {
+	s := sinking_web.Default()
+	s.SetDebugMode(global.App.IsDebug())
 	s.SetErrorHandle(&sinking_web.ErrorHandel{
 		//资源不存在错误
 		NotFound: func(c *sinking_web.Context) {
@@ -28,16 +26,5 @@ func loadErrorHandle(s *sinking_web.Engine) {
 			})
 		},
 	})
-}
-
-// Init 创建引擎并同步绑定端口，监听失败时不启动后台任务。
-func Init() (*Server, error) {
-	r := sinking_web.Default()
-	r.SetDebugMode(global.App.IsDebug())
-	host, port := global.App.ServerAddr()
-	listener, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
-	if err != nil {
-		return nil, err
-	}
-	return &Server{listener: listener, engine: r}, nil
+	return s
 }

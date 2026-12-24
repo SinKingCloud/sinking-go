@@ -62,7 +62,13 @@ func NewService(dir string, check func() error) (*daemon.Daemon, error) {
 }
 ```
 
-`Service` 在服务进程中同步执行。项目在 [HTTP 服务](../../../../sinking-consul/server/app/http/route/server.go)开始监听后调用 `global.App.Daemon.Ready()`。初始化失败时直接返回错误。收到停止通知后，[应用入口](../../../../sinking-consul/server/app/app.go)先停止接收请求，等待现有任务完成并释放资源。控制端点在业务清理完成后才释放。
+`Service` 在服务进程中同步执行。Consul 的[命令层](../../../../sinking-consul/server/app/command/server.go)持有 Daemon 实例，加载配置、缓存和数据库后，将本次运行的停止信号和就绪通知传给[应用入口](../../../../sinking-consul/server/app/app.go)。
+
+```go
+return app.Run(daemon.Lifecycle{Stop: stop, Ready: s.daemon.Ready})
+```
+
+业务服务初始化完成且 [HTTP 服务](../../../../sinking-consul/server/app/http/route/server.go)开始监听后，程序调用 `lifecycle.Ready()` 通知启动命令。初始化失败时直接返回错误。`lifecycle.Stop` 关闭后，程序停止接收请求，等待处理中的请求和同步队列完成，[保存最后一批节点和集群状态](../../../../sinking-consul/server/app/service/task/task.go)，再释放数据库、缓存和本机控制端点。
 
 ## 运行、停止与重启
 

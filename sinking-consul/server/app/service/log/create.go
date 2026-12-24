@@ -1,11 +1,11 @@
 package log
 
 import (
-	"log"
 	"time"
 
 	"server/app/enum/log_type"
 	"server/app/model"
+	"server/global"
 )
 
 // Create 插入数据
@@ -39,7 +39,7 @@ func (s *service) writeLoop() {
 			return
 		}
 		if err := s.repositoryLog.CreateBatch(batch); err != nil {
-			log.Printf("批量写入 %d 条操作日志失败: %v", len(batch), err)
+			global.App.Log.Printf("批量写入 %d 条操作日志失败: %v", len(batch), err)
 		}
 		clear(batch)
 		batch = batch[:0]

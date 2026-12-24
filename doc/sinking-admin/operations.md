@@ -6,24 +6,30 @@
 
 ## 配置从哪里读
 
-[LoadConf](../../sinking-admin/server/bootstrap/conf.go) 以进程工作目录为起点，读取 `data/server/application.yml`。缺少文件时会写入默认值。环境变量覆盖文件里的同名项，环境变量中的密码不会由这段启动代码写回文件。
+[LoadConf](../../sinking-admin/server/bootstrap/conf.go) 从进程工作目录读取 `data/server/application.yml`，只为 `server.mode`、`server.host` 和 `server.port` 设置默认值。文件缺失时不会自动创建。已有文件无法读取或解析时，启动会报错。
 
-| 配置项 | 环境变量 | 程序默认值 |
+[启动流程](../../sinking-admin/server/bootstrap/bootstrap.go)会检查 MySQL 主库地址 `mysql.master` 和 Redis 地址 `redis.host`。非空环境变量优先于文件值。
+
+- 任一地址缺失、为空或只有空白字符时，进入[网页安装](quickstart.md#首次网页安装)。
+- 两个地址都已配置时，直接连接 MySQL 和 Redis，启动业务服务。连接失败会报错退出，不会开放安装页。此流程不会补建表或重置超级管理员。
+
+网页安装会把表单里的 MySQL 和 Redis 连接信息（含连接密码）写入文件，保留其他配置。超级管理员密码和运行时的环境变量覆盖值不会写回文件。请限制文件访问权限并持久化保存。连接参数与已设置的环境变量冲突时，页面会提示对应的变量名。
+
+| 配置项 | 环境变量 | 运行时默认值 |
 | --- | --- | --- |
 | `server.mode` | `SERVER_MODE` | `release`，`dev` 打开调试模式 |
 | `server.host`、`server.port` | `SERVER_HOST`、`SERVER_PORT` | `0.0.0.0`、`1000` |
-| `mysql.master`、`mysql.slave` | `MYSQL_MASTER`、`MYSQL_SLAVE` | `127.0.0.1`、空字符串 |
+| `mysql.master`、`mysql.slave` | `MYSQL_MASTER`、`MYSQL_SLAVE` | 主库无默认地址，从库可留空 |
 | `mysql.port` | `MYSQL_PORT` | `3306` |
 | `mysql.name` | `MYSQL_NAME` | `sinking_admin` |
 | `mysql.user`、`mysql.pwd` | `MYSQL_USER`、`MYSQL_PWD` | `root`、空密码 |
-| `redis.host`、`redis.port` | `REDIS_HOST`、`REDIS_PORT` | `127.0.0.1`、`6379` |
+| `redis.host`、`redis.port` | `REDIS_HOST`、`REDIS_PORT` | 无默认地址，端口为 `6379` |
 | `redis.db`、`redis.pwd` | `REDIS_DB`、`REDIS_PWD` | `0`、空密码 |
 
-其中 `server`、`mysql`、`redis` 是 YAML 顶层分组。例如只调整本机监听端口时，配置片段如下，其余连接信息沿用已有环境。
+例如首次安装前，可以在 `data/server/application.yml` 中只设置监听地址和端口。未通过环境变量提供数据库和缓存地址时，启动后打开 [http://127.0.0.1:1001/](http://127.0.0.1:1001/) 即可安装。
 
 ```yaml
 server:
-  mode: release
   host: 127.0.0.1
   port: 1001
 ```
@@ -78,6 +84,8 @@ export REDIS_DB=0
 
 使用同一运行账户，在同一工作目录执行启停命令。前台用 `./server run`，按 `Ctrl+C` 或发送 `SIGTERM` 即可退出。后台用 `./server start`，用 `./server stop` 停止，或用 `./server restart` 等旧实例清理完资源后重新启动。
 
+首次安装请用 `run` 或 `start` 打开网页安装入口。`./server install` 用于设置登录账号密码并安装系统自启动。它和重置账号的 `./server user`、重置密码的 `./server pwd` 都需要配置好两个地址，并提前初始化数据库表。
+
 [Daemon](util/daemon/README.md) 通过 [本机进程通信](util/ipc/README.md) 防止重复启动、通知就绪和请求停止。每个实例独占 `runtime/daemon/control` 对应的本机端点。Unix 使用套接字和文件锁，Windows 使用命名管道。
 
 `start` 最多等待约 10 秒连接控制端点，从尝试连接到 HTTP 服务就绪的总等待时间上限为 2 分钟。等待超时不会强制终止进程。独立后台进程的日志写入 `runtime/daemon/server.log`，由系统服务托管时请检查对应的服务日志。
@@ -120,6 +128,7 @@ done
 
 | 现象 | 优先检查 | 相关实现 |
 | --- | --- | --- |
+| 重启后又看到安装页 | 核对工作目录及 `data/server/application.yml` 挂载位置，确认通过文件或环境变量设置了 `mysql.master` 和 `redis.host` 两个地址 | [启动检查](../../sinking-admin/server/bootstrap/bootstrap.go) |
 | 同一台机器上第二个进程提示已经运行 | 两个进程是否共用工作目录，端口是否重复 | [Daemon](util/daemon/README.md) |
 | MySQL 写入成功后立即查询仍是旧值 | 核对从库复制延迟。需要在同一事务内确认结果时，始终使用事务句柄 `tx` 查询 | [读写分离](util/database/README.md#读写分离) |
 | Redis 连接失败 | 确认 `REDIS_HOST` 只填一个主机，检查 `REDIS_PORT`、密码和库号 | [Redis 连接](util/redis/README.md#初始化与连接归属) |

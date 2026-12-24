@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"strconv"
+
 	"server/app/constant"
 	"server/app/util/redis"
 	"server/app/util/str"
@@ -12,8 +14,13 @@ func LoadCache() error {
 	if global.App.Redis != nil {
 		return nil
 	}
-	config := global.App.Config
-	client, err := redis.NewClient(config.GetString(constant.RedisHost), config.GetString(constant.RedisPort), config.GetString(constant.RedisPwd), config.GetInt64(constant.RedisDb))
+	db, _ := strconv.ParseInt(global.App.GetConfig(constant.RedisDb), 10, 64)
+	client, err := redis.NewClient(
+		global.App.GetConfig(constant.RedisHost),
+		global.App.GetConfig(constant.RedisPort, "6379"),
+		global.App.GetConfig(constant.RedisPwd),
+		db,
+	)
 	if err != nil {
 		return err
 	}
@@ -21,6 +28,5 @@ func LoadCache() error {
 	if err := str.InitSnowWorker(client.GetClient()); err != nil {
 		return err
 	}
-	global.App.Log.Println("Redis初始化成功")
 	return nil
 }

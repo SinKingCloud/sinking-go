@@ -23,6 +23,12 @@ import (
 
 const defaultStopTimeout = 2 * time.Minute
 
+// Lifecycle 本次运行的停止信号和就绪通知。
+type Lifecycle struct {
+	Stop  <-chan struct{} // 收到停止请求时关闭
+	Ready func() error    // 服务就绪后调用，可为空
+}
+
 type Daemon struct {
 	ControlPath string
 	LogFileName string
