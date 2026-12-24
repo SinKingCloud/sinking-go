@@ -1,5 +1,7 @@
 import React, {useEffect, useId, useRef, useState} from "react";
 import {Drawer} from "antd";
+import {useSKLayoutStyles} from "@/layouts/components/layout/style";
+import Logo from "@/components/logo";
 import {useModel} from "umi";
 import {Body, Icon, useTheme} from "sinking-antd";
 import Settings from "@/../config/defaultSettings";
@@ -74,9 +76,7 @@ const useStyles = createStyles(({css, token, isDarkMode}) => {
         `,
         logo: css`
             display: inline-flex; align-items: center; flex-shrink: 0; gap: 10px; border: 0; padding: 0; color: ${ink}; background: transparent; font-size: 18px; font-weight: 650; letter-spacing: -.5px;
-            img { width: 32px; height: 32px; object-fit: contain; }
-            .anticon { color: ${accent}; font-size: 31px; }
-            @media (max-width: 575px) { font-size: 16px; img { width: 28px; height: 28px; } }
+            @media (max-width: 575px) { font-size: 16px; .site-logo { width: 28px; height: 28px; } }
         `,
         nav: css`
             display: flex; align-items: center; justify-content: center; gap: 30px; margin-left: auto;
@@ -655,6 +655,7 @@ const testimonials = [
 
 export default () => {
     const {styles, cx} = useStyles();
+    const {styles: {themeIcon}} = useSKLayoutStyles();
     const {info} = useModel("web");
     const user = useModel("user");
     const theme = useTheme();
@@ -673,7 +674,6 @@ export default () => {
     const product = products[productIndex];
     const site = info as typeof info & {logo?: string; describe?: string; icp?: string; police_beian?: string};
     const brand = site?.name || Settings.title || "云上豁者";
-    const themeIcon = theme?.isDarkMode() ? "icon-dark" : theme?.isAutoMode() ? "icon-auto" : "icon-light";
     const themeName = theme?.getModeName(theme.mode) || "跟随系统";
 
     useEffect(() => {
@@ -878,14 +878,16 @@ export default () => {
                 <header className={styles.header} data-scrolled={scrolled}>
                     <div className={cx(styles.container, styles.headerInner)}>
                         <button className={styles.logo} onClick={() => scrollToSection("home")} aria-label="返回首页顶部">
-                            {site?.logo ? <img src={site.logo} alt=""/> : <Icon type="icon-logo"/>}
+                            <Logo src={site?.logo}/>
                             <span>{brand}</span>
                         </button>
                         <nav className={styles.nav} aria-label="首页导航">
                             {navigation.map(item => <button key={item.id} onClick={() => scrollToSection(item.id)} aria-current={activeSection === item.id}>{item.name}</button>)}
                         </nav>
                         <div className={styles.headerActions}>
-                            <button className={styles.themeButton} onClick={() => theme?.toggle()} aria-label={themeName} title={themeName}><Icon type={themeIcon}/></button>
+                            <button className={styles.themeButton} onClick={() => theme?.toggle()} aria-label={themeName} title={themeName}>
+                                <span className={themeIcon} data-mode={theme?.mode || "auto"} aria-hidden="true"/>
+                            </button>
                             <button className={styles.textButton} onClick={user?.web ? handleLogout : () => historyPush("user.login")}>{user?.web ? "退出" : "登录"}</button>
                             <button className={styles.primaryButton} data-small="true" onClick={handleGetStarted}>{user?.web ? "进入系统" : "开始使用"}<Icon type="ArrowRightOutlined"/></button>
                         </div>
@@ -900,9 +902,15 @@ export default () => {
                     <div className={styles.mobileTheme}>
                         <span>主题模式</span>
                         <div>
-                            <button aria-pressed={theme?.isLightMode()} onClick={() => theme?.setLightMode()}><Icon type="icon-light"/>亮色</button>
-                            <button aria-pressed={theme?.isDarkMode()} onClick={() => theme?.setDarkMode()}><Icon type="icon-dark"/>暗色</button>
-                            <button aria-pressed={theme?.isAutoMode()} onClick={() => theme?.setAutoMode()}><Icon type="icon-auto"/>自动</button>
+                            <button aria-pressed={theme?.isLightMode()} onClick={() => theme?.setLightMode()}>
+                                <span className={themeIcon} data-mode="light" aria-hidden="true"/>亮色
+                            </button>
+                            <button aria-pressed={theme?.isDarkMode()} onClick={() => theme?.setDarkMode()}>
+                                <span className={themeIcon} data-mode="dark" aria-hidden="true"/>暗色
+                            </button>
+                            <button aria-pressed={theme?.isAutoMode()} onClick={() => theme?.setAutoMode()}>
+                                <span className={themeIcon} data-mode="auto" aria-hidden="true"/>自动
+                            </button>
                         </div>
                     </div>
                     <div className={styles.mobileActions}>

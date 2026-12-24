@@ -5,6 +5,7 @@ import {useModel} from "umi";
 import {login, logout} from "@/service/common/login";
 import {deleteHeader, setLoginToken} from "@/utils/auth";
 import Captcha, {CaptchaRef} from "@/components/captcha";
+import Logo from "@/components/logo";
 import {sendSms} from "@/service/common/sms";
 import {sendMail} from "@/service/common/mail";
 import Settings from "@/../config/defaultSettings";
@@ -152,8 +153,6 @@ export default () => {
                     font-weight: 650;
                     cursor: pointer;
 
-                    img { width: 32px; height: 32px; object-fit: contain; }
-                    .anticon { color: ${token.colorPrimary}; font-size: 32px; }
                     &:focus-visible { outline: 2px solid ${token.colorPrimary}; outline-offset: 6px; }
                 `,
                 brandContent: css`
@@ -355,7 +354,7 @@ export default () => {
                             height: ${isCompact ? 40 : 48}px;
                         }
 
-                        img {
+                        .site-logo {
                             width: ${isCompact ? 40 : 48}px;
                             height: ${isCompact ? 40 : 48}px;
                             flex-shrink: 0;
@@ -388,7 +387,7 @@ export default () => {
                             height: 40px;
                         }
 
-                        img {
+                        .site-logo {
                             width: 50px;
                             height: 50px;
                         }
@@ -1002,7 +1001,7 @@ export default () => {
                     <div className={styles.brandGlow} aria-hidden="true"/>
                     <button type="button" className={styles.brandLogo} onClick={() => historyPush("index.index")}
                             aria-label="返回首页">
-                        {web?.info?.logo ? <img src={web?.info?.logo} alt=""/> : <Icon type="icon-logo"/>}
+                        <Logo src={web?.info?.logo}/>
                         <span>{web?.info?.name || Settings?.title}</span>
                     </button>
                     <div className={styles.brandContent}>
@@ -1188,17 +1187,7 @@ export default () => {
                     </div>
                     <div className={styles.mobileHeader}>
                         <div className="mobile-logo-title">
-                            {web?.info?.logo ? (
-                                <img
-                                    src={web?.info?.logo || ((Settings?.basePath || '/') + 'logo.svg')}
-                                    alt="logo"
-                                />
-                            ) : (
-                                <Icon type="icon-logo" style={{
-                                    fontSize: '48px',
-                                    color: theme?.themes?.token?.colorPrimary || '#1890ff'
-                                }}/>
-                            )}
+                            <Logo src={web?.info?.logo}/>
                             <div className="mobile-title">{web?.info?.name || Settings?.title}</div>
                         </div>
                         <div className="mobile-subtitle">为您提供专业、安全、高效的一站式网络服务平台</div>

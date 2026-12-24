@@ -66,7 +66,23 @@ Pay、User 和 Admin 在初始化时分别调用 `taskService.Register`，注册
 
 新接口的权限尚未写入或注册失败时，只要该路径仍无权限记录，所有已登录管理员都能访问。上线前可通过 `/admin/permission/list` 核对记录。
 
-[首次网页安装](quickstart.md#首次网页安装)会创建缺失的表和超级管理员，保留已有的超级管理员。直接启动业务服务时不执行建表脚本。安装和正常启动都不会生成默认菜单。
+## 默认菜单
+
+[首次网页安装](quickstart.md#首次网页安装)先创建缺失的表，再在同一事务中初始化超级管理员和默认菜单。已有超级管理员会保留。[安装控制器](../../sinking-admin/server/app/http/controller/install/install.go)仅在 `cloud_rbac_menus`、`cloud_rbac_menu_permissions` 和 `cloud_rbac_role_menus` 都为空时写入默认菜单和权限关联。直接启动业务服务时不执行安装脚本。
+
+[安装脚本](../../sinking-admin/server/public/install/install.sql)使用两条普通的 `INSERT INTO ... VALUES` 语句。手动导入时请在空库执行一次，重复导入会产生主键冲突。
+
+默认菜单沿用 Sinking-Cloud 的层级、排序和启用状态。一级目录使用 Ant Design 内置图标，子菜单的图标统一为 `•`。[前端配置](../../sinking-admin/web/config/defaultSettings.ts)中的 `iconfontUrl` 默认留空，需要扩展业务图标时可以填写脚本地址。目录按排序值从高到低显示，同级排序值相同时按 ID 从小到大显示。
+
+| 目录 | 图标 | 默认状态 | 页面 |
+| --- | --- | --- | --- |
+| 网站管理 | `GlobalOutlined` | 启用 | 用户管理、订单管理 |
+| 业务管理 | `ProductOutlined` | 禁用 | 暂无 |
+| 系统管理 | `AppstoreOutlined` | 启用 | 员工管理、角色管理、权限管理、菜单管理、任务管理、存储管理、支付管理、系统设置 |
+
+[后台布局](../../sinking-admin/web/src/layouts/components/layout/admin.tsx)固定显示首页，个人中心从头像菜单进入。页面和控件的编码与[前端权限常量](../../sinking-admin/web/src/utils/permission.ts)一致，存储管理使用 `admin.system.storage`，对应接口权限使用 `admin:storage:` 前缀。
+
+只有控件绑定接口权限。例如订单详情控件 `admin.web.order:info` 绑定 `admin:pay:order:info`、`admin:pay:log:list` 和 `admin:pay:log:info`，允许查看订单和对应日志。
 
 ## 增加一个后台只读接口
 

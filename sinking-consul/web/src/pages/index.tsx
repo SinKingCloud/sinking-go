@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
-import {Body, Icon, Title} from "sinking-antd";
+import {Body, Title} from "sinking-antd";
+import Logo from "@/components/logo";
 import {Card, Row, Col, Avatar, Typography} from 'antd';
 import {
     UserOutlined,
@@ -214,11 +215,8 @@ const useStyles: any = createStyles(({token, css}) => ({
             border: 1px solid ${token.colorBorderSecondary};
         }
 
-        .system-icon {
-            font-size: 27px;
+        .site-logo {
             margin-right: 16px;
-            vertical-align: top;
-            color: ${token.colorPrimary};
         }
 
         .system-title {
@@ -290,7 +288,7 @@ export default (): React.ReactNode => {
     }, []);
 
     // 格式化时间
-    const formatTime = (timeStr: string) => {
+    const formatTime = (timeStr?: string) => {
         if (!timeStr) return '未知';
         return new Date(timeStr).toLocaleString('zh-CN');
     };
@@ -424,7 +422,7 @@ export default (): React.ReactNode => {
                 <Col xs={24} sm={24} md={12}>
                     <Card className={styles.systemCard} title={<Title>系统信息</Title>} variant={"borderless"}>
                         <div className="system-header">
-                            <Icon type={"icon-logo"} className="system-icon"/>
+                            <Logo src={webModel?.info?.logo}/>
                             <Typography.Title level={4}
                                               className="system-title">{webModel?.info?.name}</Typography.Title>
                         </div>

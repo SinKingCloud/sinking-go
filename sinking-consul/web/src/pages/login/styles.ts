@@ -149,10 +149,9 @@ export default createStyles(({css, token, isDarkMode}, props: LoginStyleProps = 
                 justify-content: center;
                 gap: ${compact ? 10 : 12}px;
 
-                > .anticon {
-                    flex: none;
-                    color: ${token.colorPrimary};
-                    font-size: ${compact ? 29 : 34}px;
+                > .site-logo {
+                    width: ${compact ? 29 : 34}px;
+                    height: ${compact ? 29 : 34}px;
                 }
 
                 h1 {
@@ -181,8 +180,9 @@ export default createStyles(({css, token, isDarkMode}, props: LoginStyleProps = 
                 max-width: ${compact ? 340 : 360}px;
                 padding: ${compact ? "22px 20px 24px" : "24px 20px 26px"};
 
-                .brand > .anticon {
-                    font-size: ${compact ? 26 : 30}px;
+                .brand > .site-logo {
+                    width: ${compact ? 26 : 30}px;
+                    height: ${compact ? 26 : 30}px;
                 }
 
                 .brand h1 {

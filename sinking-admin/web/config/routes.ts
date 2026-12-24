@@ -9,7 +9,7 @@ export const user = [
         path: "index",
         title: "系统首页",
         name: "user.index",
-        icon: 'icon-home',
+        icon: 'DashboardOutlined',
         hideInMenu: false,
         component: "@/pages/user/index",
     },
@@ -17,7 +17,7 @@ export const user = [
         path: "person",
         title: "账户管理",
         name: "user.person",
-        icon: 'icon-account',
+        icon: 'UserOutlined',
         hideInMenu: false,
         routes: [
             {
@@ -68,7 +68,7 @@ export const admin = [
         path: "index",
         component: "@/pages/admin/index",
         title: "系统首页",
-        icon: "icon-home",
+        icon: "DashboardOutlined",
         name: AdminPageCode.INDEX,
     },
     {

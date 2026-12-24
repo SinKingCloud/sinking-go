@@ -354,7 +354,6 @@ const ChannelManage: React.FC<ChannelManageProps> = ({control}) => {
                         {channelType === LOCAL_CHANNEL_TYPE ? (
                             <Form.Item name={["config", "path"]}
                                        label="存储目录"
-                                       extra="填写 data/storage/ 下的相对目录。通道已有文件后不能修改目录。"
                                        preserve={false}
                                        rules={[
                                            {required: true, whitespace: true, message: "请输入存储目录"},

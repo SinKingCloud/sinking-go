@@ -9,6 +9,6 @@ require (
 )
 
 require (
-	github.com/stretchr/testify v1.11.1 // indirect
+	github.com/stretchr/testify v1.12.1 // indirect
 	gopkg.in/ini.v1 v1.68.0
 )

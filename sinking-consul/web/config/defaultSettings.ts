@@ -8,5 +8,5 @@ export default ({
     favicons: '/favicon.ico',
     color: "rgb(0, 83, 251)",
     radius: 0,
-    iconfontUrl: "//at.alicdn.com/t/c/font_5013902_1i6dqszic9d.js",
+    iconfontUrl: "", // 可选，扩展业务图标时填写 Iconfont 脚本地址或地址数组
 });

@@ -1,5 +1,6 @@
 import React, {useEffect, useLayoutEffect} from "react";
 import {Outlet, useSelectedRoutes} from "umi";
+import type {API} from "@/../typings";
 import {App, ConfigProvider, Spin} from "antd";
 import {historyPush} from "@/utils/route";
 import {Layout} from "@/layouts/components";
@@ -48,7 +49,8 @@ const ProLayout = () => {
     const routes = useSelectedRoutes();
     const {styles: {load}} = useStyles();
 
-    const isPublic = routes?.at(-1)?.route?.auth === false;
+    const currentRoute = routes?.at(-1)?.route as API.Route;
+    const isPublic = currentRoute?.auth === false;
 
     // 初始化 iconfont 地址
     useEffect(() => {

@@ -26,6 +26,7 @@ import (
 	"github.com/SinKingCloud/sinking-go/sinking-web"
 	"github.com/go-sql-driver/mysql"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // Install 首次安装完成后切换到业务路由。
@@ -151,12 +152,20 @@ func Install(stop <-chan struct{}, onSuccess func()) func(*context.Context) {
 			}
 		}
 		db := global.App.Database.Db.WithContext(ctx)
+		// MySQL 建表会隐式提交，菜单数据留到管理员事务中写入。
+		var menuSQL []string
 		for _, statement := range strings.Split(string(schema), ";") {
-			if statement = strings.TrimSpace(statement); statement != "" {
-				if err := db.Exec(statement).Error; err != nil {
-					c.Error("初始化数据表失败，请检查 MySQL 版本和建表权限")
-					return
-				}
+			statement = strings.TrimSpace(statement)
+			if statement == "" {
+				continue
+			}
+			if strings.HasPrefix(statement, "INSERT INTO") {
+				menuSQL = append(menuSQL, statement)
+				continue
+			}
+			if err := db.Exec(statement).Error; err != nil {
+				c.Error("初始化数据表失败，请检查 MySQL 版本和建表权限")
+				return
 			}
 		}
 
@@ -170,7 +179,8 @@ func Install(stop <-chan struct{}, onSuccess func()) func(*context.Context) {
 		}
 		published := false
 		err = db.Transaction(func(tx *gorm.DB) error {
-			admin, err := repo.FindById(constant.SuperAdminUserId, tx)
+			// 多个实例同时安装时，按超级管理员主键串行初始化默认菜单。
+			admin, err := repo.FindById(constant.SuperAdminUserId, tx.Clauses(clause.Locking{Strength: "UPDATE"}))
 			if err != nil {
 				return errors.New("查询超级管理员失败")
 			}
@@ -199,6 +209,20 @@ func Install(stop <-chan struct{}, onSuccess func()) func(*context.Context) {
 					}
 				} else if admin, err = repo.FindById(constant.SuperAdminUserId, tx); err != nil || admin == nil {
 					return errors.New("创建超级管理员失败，请检查账号是否已被占用")
+				}
+			}
+			// 已有菜单或授权关系时，保留原有配置。
+			var hasMenus bool
+			if err := tx.Raw(`SELECT EXISTS (SELECT 1 FROM cloud_rbac_menus)
+				OR EXISTS (SELECT 1 FROM cloud_rbac_menu_permissions)
+				OR EXISTS (SELECT 1 FROM cloud_rbac_role_menus)`).Scan(&hasMenus).Error; err != nil {
+				return errors.New("检查默认菜单失败")
+			}
+			if !hasMenus {
+				for _, statement := range menuSQL {
+					if err := tx.Exec(statement).Error; err != nil {
+						return errors.New("初始化默认菜单失败，请检查数据库写入权限")
+					}
 				}
 			}
 			if err := bootstrap.Start(stop); err != nil {

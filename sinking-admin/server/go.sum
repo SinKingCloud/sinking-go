@@ -2,10 +2,10 @@ cloud.google.com/go v0.26.0/go.mod h1:aQUYkXzVsufM+DwF1aE+0xfcU+56JwCaLick0ClmMT
 filippo.io/edwards25519 v1.2.0 h1:crnVqOiS4jqYleHd9vaKZ+HKtHfllngJIiOpNpoJsjo=
 filippo.io/edwards25519 v1.2.0/go.mod h1:xzAOLCNug/yB62zG1bQ8uziwrIqIuxhctzJT18Q77mc=
 github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03qcyfWMU=
-github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261223070500-feefbe046448 h1:M0FXhtLn21aXzoiN2elIGQI2kFYKwlhqhGr2ANX5lkk=
-github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261223070500-feefbe046448/go.mod h1:MHwT4vycY3UTpk3Zp8DSab1tw66kIHBlEinNm72hyjU=
-github.com/SinKingCloud/sinking-go/sinking-websocket v0.0.0-20261222112520-af3c6a4d49ec h1:DK1Q6a5JYU21hqAR0rMgyPZAWkw2Yuu/BI7oAiPNu94=
-github.com/SinKingCloud/sinking-go/sinking-websocket v0.0.0-20261222112520-af3c6a4d49ec/go.mod h1:+Mp1wrG+iHCLF2kwYBEonexKQLBWuX54Z1Vg43ItBjo=
+github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261224124329-93413355e702 h1:o0Nvsth2PuDmNHQZlPbm2QkkbNRjdG79X3Ahlr3OJ90=
+github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261224124329-93413355e702/go.mod h1:MHwT4vycY3UTpk3Zp8DSab1tw66kIHBlEinNm72hyjU=
+github.com/SinKingCloud/sinking-go/sinking-websocket v0.0.0-20261224124329-93413355e702 h1:HtIpF7aR56Zb3IBHBBWc9slXvxE2RKNh4E6R+7RjgAE=
+github.com/SinKingCloud/sinking-go/sinking-websocket v0.0.0-20261224124329-93413355e702/go.mod h1:+Mp1wrG+iHCLF2kwYBEonexKQLBWuX54Z1Vg43ItBjo=
 github.com/alibabacloud-go/alibabacloud-gateway-pop v0.0.6/go.mod h1:4EUIoxs/do24zMOGGqYVWgw0s9NtiylnJglOeEB5UJo=
 github.com/alibabacloud-go/alibabacloud-gateway-pop v0.0.8/go.mod h1:e3etxyckfZ4sHJsmA2uBz07BUMKQWyPeZNP0dqi/5kw=
 github.com/alibabacloud-go/alibabacloud-gateway-pop v0.1.8 h1:4V4NZVYRXV+/XunxbXADjIxbAzNYRXIxtBwA5vgzgfI=

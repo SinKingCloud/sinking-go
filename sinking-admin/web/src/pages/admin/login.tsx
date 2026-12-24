@@ -5,6 +5,7 @@ import {useModel} from "umi";
 import {login, logout} from "@/service/common/login";
 import {deleteHeader, setLoginToken} from "@/utils/auth";
 import Captcha, {CaptchaRef} from "@/components/captcha";
+import Logo from "@/components/logo";
 import {sendSms} from "@/service/common/sms";
 import {sendMail} from "@/service/common/mail";
 import Settings from "@/../config/defaultSettings";
@@ -103,7 +104,7 @@ export default () => {
                         height: ${isCompact ? 45 : 50}px;
                     }
 
-                    img {
+                    .site-logo {
                         width: ${isCompact ? 45 : 50}px;
                         height: ${isCompact ? 45 : 50}px;
                         flex-shrink: 0;
@@ -141,7 +142,7 @@ export default () => {
                             height: 40px;
                         }
 
-                        img {
+                        .site-logo {
                             width: 40px;
                             height: 40px;
                         }
@@ -736,14 +737,7 @@ export default () => {
                 <div className={styles.rightPanel}>
                     <div className={styles.mobileHeader}>
                         <div className="mobile-logo-title">
-                            {web?.info?.logo ? (
-                                <img src={web?.info?.logo || ((Settings?.basePath || '/') + 'logo.svg')} alt="logo"/>
-                            ) : (
-                                <Icon type="icon-logo" style={{
-                                    fontSize: '48px',
-                                    color: theme?.themes?.token?.colorPrimary || '#1890ff'
-                                }}/>
-                            )}
+                            <Logo src={web?.info?.logo}/>
                             <div className="mobile-title">{web?.info?.name || Settings?.title}</div>
                         </div>
                         <div className="mobile-subtitle">后台管理平台</div>

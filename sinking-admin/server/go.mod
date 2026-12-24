@@ -3,8 +3,8 @@ module server
 go 1.27.4
 
 require (
-	github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261223070500-feefbe046448
-	github.com/SinKingCloud/sinking-go/sinking-websocket v0.0.0-20261222112520-af3c6a4d49ec
+	github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261224124329-93413355e702
+	github.com/SinKingCloud/sinking-go/sinking-websocket v0.0.0-20261224124329-93413355e702
 	github.com/alibabacloud-go/cloudauth-20190307/v4 v4.14.3
 	github.com/alibabacloud-go/cloudauth-20221125 v1.3.0
 	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.7

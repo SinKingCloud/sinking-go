@@ -1,6 +1,7 @@
 import React, {useCallback, useMemo, useState} from "react";
 import {Layout, Icon, useTheme} from "sinking-antd";
 import {useModel, useSelectedRoutes, useLocation, history, Outlet} from "umi";
+import type {API} from "@/../typings";
 import {deleteHeader} from "@/utils/auth";
 import {getAllMenuItems, getFirstMenuWithoutChildren, getParentList, historyPush} from "@/utils/route";
 import {App, Popover, Tooltip} from "antd";
@@ -9,7 +10,8 @@ import Settings from "@/../config/defaultSettings";
 import {logout} from "@/service/auth/login";
 import request from "@/utils/request";
 import Title from "../title";
-import defaultSettings from "@/../config/defaultSettings";
+import Logo from "@/components/logo";
+import {useSKLayoutStyles} from "./style";
 
 /**
  * 中间件
@@ -48,9 +50,6 @@ const useRightTopStyles = createStyles(({css, token, isDarkMode}): any => {
             border-radius: 10px;
             background: transparent;
             font: inherit;
-            line-height: 20px;
-            white-space: nowrap;
-            vertical-align: middle;
             transition: background-color 0.3s ease;
             cursor: pointer;
 
@@ -164,19 +163,6 @@ const useRightTopStyles = createStyles(({css, token, isDarkMode}): any => {
                 marginRight: "7px"
             }
         },
-        icon: {
-            fontSize: "17px",
-            padding: "7px",
-            marginRight: "5px",
-            cursor: "pointer",
-            verticalAlign: "middle",
-            borderRadius: "5px",
-            transition: "background-color 0.3s ease",
-            ":hover": {
-                backgroundColor: "rgba(0, 0, 0, 0.1)",
-            },
-            color: isDarkMode ? token.colorTextSecondary : "rgb(150,150,150)"
-        },
     };
 });
 
@@ -190,6 +176,8 @@ const RightTop: React.FC = () => {
      */
     const user = useModel("user");//用户信息
     const theme = useTheme();//主题信息
+    const themeName = theme?.getModeName(theme.mode);
+    const {styles: {headerRight, themeButton, themeIcon}} = useSKLayoutStyles();
     const {message, modal} = App.useApp();
     const [userOpen, setUserOpen] = useState(false);
 
@@ -243,17 +231,14 @@ const RightTop: React.FC = () => {
             box,
             menu,
             menuItem,
-            menuItemLabel,
-            icon
+            menuItemLabel
         }
     } = useRightTopStyles();
-    return <>
-        <Tooltip title={theme?.getModeName(theme?.mode as any)}>
-            <Icon type={theme?.isDarkMode() ? "icon-dark" : (theme?.isAutoMode() ? "icon-auto" : "icon-light")}
-                  className={icon}
-                  onClick={() => {
-                      theme?.toggle?.();
-                  }}/>
+    return <div className={headerRight}>
+        <Tooltip title={themeName}>
+            <button type="button" className={themeButton} aria-label={themeName} onClick={theme?.toggle}>
+                <span className={themeIcon} data-mode={theme?.mode || "auto"} aria-hidden="true"/>
+            </button>
         </Tooltip>
         <Popover rootClassName={box} autoAdjustOverflow={false}
                  open={userOpen}
@@ -302,35 +287,8 @@ const RightTop: React.FC = () => {
                 <Icon className={bottomIconDark} type="DownOutlined"/>
             </button>
         </Popover>
-    </>
+    </div>
 }
-
-/**
- * 样式信息
- */
-const useSKLayoutStyles = createStyles((): any => {
-    return {
-        collapsedImg: {
-            fontSize: "27px",
-        },
-        unCollapsed: {
-            overflow: "hidden",
-            position: "absolute",
-            display: "inline-flex",
-            ">span": {
-                fontSize: "27px",
-            },
-            ">div": {
-                fontSize: "25px",
-                marginLeft: "5px",
-                fontWeight: "bolder",
-                float: "left",
-                lineHeight: "30px",
-                whiteSpace: "nowrap",
-            }
-        },
-    };
-});
 
 /**
  * 用户系统
@@ -345,20 +303,18 @@ const SKLayout = () => {
     const match = useSelectedRoutes();
     const menu = useMemo(() => getAllMenuItems(true), []);
     const allMenu = useMemo(() => getAllMenuItems(false), []);
-    const routeName = match?.at(-1)?.route?.name;
+    const currentRoute = match?.at(-1)?.route as API.Route;
+    const routeName = currentRoute?.name || "";
     const onNavigate = useCallback((path: string) => history.push(path), []);
-    const {styles: {collapsedImg, unCollapsed}} = useSKLayoutStyles();
-    const color = web?.info?.ui?.color || defaultSettings?.color;
+    const {styles, cx} = useSKLayoutStyles();
+    const isTopLayout = web?.info?.ui?.layout != "left";
+    const color = web?.info?.ui?.color || Settings?.color;
     const name = web?.info?.name || Settings?.title;
+    const siteLogo = web?.info?.logo;
     const watermark = Boolean(web?.info?.ui?.watermark);
     const waterMark = useMemo(() => watermark ? [web?.info?.name, user?.web?.account] : "", [watermark, web?.info?.name, user?.web?.account]);
     const headerRight = useMemo(() => <RightTop/>, []);
     const footer = useMemo(() => <>©{new Date().getFullYear()} All Right Revered {name}</>, [name]);
-    const collapsedLogo = useCallback(() => <Icon type="icon-logo" style={{color}} className={collapsedImg}/>, [color, collapsedImg]);
-    const unCollapsedLogo = useCallback(() => <div className={unCollapsed}>
-        <Icon type="icon-logo" style={{color}}/>
-        <div style={{color}}>{name}</div>
-    </div>, [color, name, unCollapsed]);
 
     /**
      * 计算面包屑数据
@@ -399,11 +355,11 @@ const SKLayout = () => {
                     matchedRoutes={match || []}
                     onNavigate={onNavigate}
                     breadCrumbItems={breadCrumbItems}
-                    hideBreadCrumb={match?.at(-1)?.route?.hideBreadCrumb}
+                    hideBreadCrumb={currentRoute?.hideBreadCrumb}
                     waterMark={waterMark}
                     menus={menu}
-                    layout={web?.info?.ui?.layout != "left" ? "horizontal" : "inline"}
-                    flowLayout={web?.info?.ui?.layout != "left"}
+                    layout={isTopLayout ? "horizontal" : "inline"}
+                    flowLayout={isTopLayout}
                     menuTheme={web?.info?.ui?.theme == "dark" ? "dark" : "light"}
                     footer={footer}
                     headerHidden={false}
@@ -411,8 +367,11 @@ const SKLayout = () => {
                     headerRight={headerRight}
                     menuCollapsedWidth={60}
                     menuUnCollapsedWidth={210}
-                    collapsedLogo={collapsedLogo}
-                    unCollapsedLogo={unCollapsedLogo}>
+                    collapsedLogo={() => <Logo src={siteLogo} alt={name} color={color}/>}
+                    unCollapsedLogo={() => <div className={cx(styles.unCollapsed, isTopLayout && styles.horizontalLogo)}>
+                        <Logo src={siteLogo} color={color}/>
+                        <span className={styles.brandName} style={{color}} title={name}>{name}</span>
+                    </div>}>
                 <Outlet/>
             </Layout>
         </>

@@ -1,6 +1,12 @@
 import 'umi/typings';
 
 declare namespace API {
+    type Route = {
+        name?: string;
+        title?: string;
+        auth?: boolean;
+        hideBreadCrumb?: boolean;
+    }
 
     /**
      * 快捷请求结构
@@ -21,17 +27,7 @@ declare namespace API {
         data?: any;
         request_id?: string;
     }
-    /**
-     * 站点信息
-     */
-    type WebInfo = {
-        name?: string;
-        contact?: string;
-    }
 
-    /**
-     * 网站用户信息
-     */
     /**
      * 用户信息
      */
@@ -41,18 +37,20 @@ declare namespace API {
         login_time?: string;
     }
     type Ui = {
-        watermark?: string;
+        watermark?: boolean;
         layout?: string;
         theme?: string;
         color?: string;
         compact?: boolean;
-        radius?: number;
+        radius: number;
     }
     /**
      * 网站信息
      */
     type WebInfo = {
         name?: string;
+        logo?: string;
+        contact?: string;
         title?: string;
         keywords?: string;
         describe?: string;

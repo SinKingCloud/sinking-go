@@ -2,6 +2,7 @@ import React, {useMemo, useRef, useState} from "react";
 import {App, Button, Form, Input} from "antd";
 import {Body, Icon, useTheme} from "sinking-antd";
 import {useModel} from "umi";
+import Logo from "@/components/logo";
 import Captcha, {CaptchaRef} from "@/components/captcha";
 import Settings from "@/../config/defaultSettings";
 import {login} from "@/service/auth/login";
@@ -88,7 +89,7 @@ const Login: React.FC = () => {
                 <div className={styles.backdrop} aria-hidden="true"/>
                 <section className={styles.loginPanel} aria-label="账户登录">
                     <div className="brand">
-                        <Icon type="icon-logo"/>
+                        <Logo src={web?.info?.logo}/>
                         <h1 title={name}>{name}</h1>
                     </div>
                     <p className="product">服务注册与配置中心</p>

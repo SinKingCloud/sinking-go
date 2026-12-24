@@ -417,3 +417,193 @@ CREATE TABLE IF NOT EXISTS `cloud_pay_balance_logs` (
     KEY `idx_type` (`type`),
     KEY `idx_user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+INSERT INTO cloud_rbac_menus (id, parent_id, code, name, type, icon, sort, status) VALUES
+    -- 目录
+    (56, 0, 'admin.web', '网站管理', 0, 'GlobalOutlined', 3, 0),
+    (1, 0, 'admin.service', '业务管理', 0, 'ProductOutlined', 2, 1),
+    (2, 0, 'admin.system', '系统管理', 0, 'AppstoreOutlined', 1, 0),
+
+    -- 页面
+    (57, 56, 'admin.web.user', '用户管理', 1, '•', 0, 0),
+    (58, 56, 'admin.web.order', '订单管理', 1, '•', 0, 0),
+    (3, 2, 'admin.system.master', '员工管理', 1, '•', 0, 0),
+    (4, 2, 'admin.system.role', '角色管理', 1, '•', 0, 0),
+    (5, 2, 'admin.system.permission', '权限管理', 1, '•', 0, 0),
+    (6, 2, 'admin.system.menu', '菜单管理', 1, '•', 0, 0),
+    (7, 2, 'admin.system.cron', '任务管理', 1, '•', 0, 0),
+    (8, 2, 'admin.system.storage', '存储管理', 1, '•', 0, 0),
+    (9, 2, 'admin.system.pay', '支付管理', 1, '•', 0, 0),
+    (35, 2, 'admin.system.config', '系统设置', 1, '•', 0, 0),
+
+    -- 用户管理
+    (59, 57, 'admin.web.user:list', '用户列表', 2, '0', 0, 0),
+    (60, 57, 'admin.web.user:session', '登录会话', 2, '0', 0, 0),
+    (61, 57, 'admin.web.user:logout', '注销会话', 2, '0', 0, 0),
+    (62, 57, 'admin.web.user:update', '编辑账户', 2, '0', 0, 0),
+    (63, 57, 'admin.web.user:certificate', '实名信息', 2, '0', 0, 0),
+    (64, 57, 'admin.web.user.balance.operate', '财务操作', 2, '', 0, 0),
+    (65, 57, 'admin.web.user.balance.log', '财务明细', 2, '', 0, 0),
+    (66, 57, 'admin.web.user.balance.info', '财务信息', 2, '', 0, 0),
+
+    -- 订单管理
+    (67, 58, 'admin.web.order:list', '订单列表', 2, '', 0, 0),
+    (68, 58, 'admin.web.order:info', '订单详情', 2, '', 0, 0),
+    (69, 58, 'admin.web.order:clear', '订单清理', 2, '', 0, 0),
+    (70, 58, 'admin.web.order:deliver', '订单发货', 2, '', 0, 0),
+    (71, 58, 'admin.web.order:refound', '订单退款', 2, '', 0, 0),
+
+    -- 员工管理
+    (14, 3, 'admin.system.master:create', '创建账户', 2, '0', 0, 0),
+    (15, 3, 'admin.system.master:update', '更新账户', 2, '0', 0, 0),
+    (16, 3, 'admin.system.master:delete', '删除账户', 2, '0', 0, 0),
+    (17, 3, 'admin.system.master:session', '查看会话', 2, '0', 0, 0),
+    (18, 3, 'admin.system.master:logout', '注销会话', 2, '0', 0, 0),
+    (34, 3, 'admin.system.master:list', '员工列表', 2, '0', 0, 0),
+    (55, 3, 'admin.system.master:role', '分配角色', 2, '0', 0, 0),
+    (72, 3, 'admin.system.master:log', '操作日志', 2, '', 0, 0),
+
+    -- 角色管理
+    (24, 4, 'admin.system.role:list', '角色列表', 2, '0', 0, 0),
+    (25, 4, 'admin.system.role:create', '创建角色', 2, '0', 0, 0),
+    (26, 4, 'admin.system.role:update', '编辑角色', 2, '0', 0, 0),
+    (27, 4, 'admin.system.role:delete', '删除角色', 2, '0', 0, 0),
+
+    -- 权限管理
+    (20, 5, 'admin.system.permission:list', '权限列表', 2, '0', 0, 0),
+    (21, 5, 'admin.system.permission:create', '创建权限', 2, '0', 0, 0),
+    (22, 5, 'admin.system.permission:update', '编辑权限', 2, '0', 0, 0),
+    (23, 5, 'admin.system.permission:delete', '删除权限', 2, '0', 0, 0),
+
+    -- 菜单管理
+    (10, 6, 'admin.system.menu:list', '菜单列表', 2, '0', 0, 0),
+    (11, 6, 'admin.system.menu:controls', '控件列表', 2, '0', 0, 0),
+    (12, 6, 'admin.system.menu:update', '编辑数据', 2, '0', 0, 0),
+    (13, 6, 'admin.system.menu:create', '创建数据', 2, '0', 0, 0),
+    (19, 6, 'admin.system.menu:delete', '删除数据', 2, '0', 0, 0),
+
+    -- 任务管理
+    (28, 7, 'admin.system.cron:list', '任务列表', 2, '0', 0, 0),
+    (29, 7, 'admin.system.cron:update', '编辑任务', 2, '0', 0, 0),
+    (30, 7, 'admin.system.cron:create', '创建任务', 2, '0', 0, 0),
+    (31, 7, 'admin.system.cron:delete', '删除任务', 2, '0', 0, 0),
+    (32, 7, 'admin.system.cron:run', '执行任务', 2, '0', 0, 0),
+    (33, 7, 'admin.system.cron:log', '任务日志', 2, '0', 0, 0),
+
+    -- 存储管理
+    (44, 8, 'admin.system.storage.file:list', '文件列表', 2, '0', 0, 0),
+    (45, 8, 'admin.system.storage.scene:list', '场景列表', 2, '0', 0, 0),
+    (46, 8, 'admin.system.storage.scene:create', '创建场景', 2, '0', 0, 0),
+    (47, 8, 'admin.system.storage.scene:update', '更新场景', 2, '0', 0, 0),
+    (48, 8, 'admin.system.storage.scene:delete', '删除场景', 2, '0', 0, 0),
+    (49, 8, 'admin.system.storage.channel:list', '通道列表', 2, '0', 0, 0),
+    (50, 8, 'admin.system.storage.channel:create', '创建通道', 2, '0', 0, 0),
+    (51, 8, 'admin.system.storage.channel:update', '更新通道', 2, '0', 0, 0),
+    (52, 8, 'admin.system.storage.channel:delete', '删除通道', 2, '0', 0, 0),
+    (53, 8, 'admin.system.storage.file:update', '修改文件', 2, '0', 0, 0),
+    (54, 8, 'admin.system.storage.file:delete', '删除文件', 2, '0', 0, 0),
+
+    -- 支付管理
+    (36, 9, 'admin.system.pay:list', '通道列表', 2, '0', 0, 0),
+    (37, 9, 'admin.system.pay:create', '创建通道', 2, '', 0, 0),
+    (38, 9, 'admin.system.pay:update', '更新通道', 2, '0', 0, 0),
+    (39, 9, 'admin.system.pay:delete', '删除通道', 2, '0', 0, 0),
+
+    -- 系统设置
+    (40, 35, 'admin.system.config:web', '网站配置', 2, '0', 0, 0),
+    (41, 35, 'admin.system.config:ui', '界面配置', 2, '0', 0, 0),
+    (42, 35, 'admin.system.config:aliyun', '阿里云配置', 2, '0', 0, 0),
+    (43, 35, 'admin.system.config:pay', '支付配置', 2, '0', 0, 0);
+
+INSERT INTO cloud_rbac_menu_permissions (menu_id, permission_code) VALUES
+    -- 用户管理
+    (59, 'admin:user:list'),
+    (60, 'admin:user:session'),
+    (61, 'admin:user:logout'),
+    (62, 'admin:user:update'),
+    (63, 'admin:user:certificate'),
+    (64, 'admin:pay:balance:info'),
+    (64, 'admin:pay:balance:operate'),
+    (65, 'admin:pay:balance:log'),
+    (66, 'admin:pay:balance:info'),
+
+    -- 订单管理
+    (67, 'admin:pay:order:list'),
+    (68, 'admin:pay:log:info'),
+    (68, 'admin:pay:log:list'),
+    (68, 'admin:pay:order:info'),
+    (69, 'admin:pay:order:clear'),
+    (70, 'admin:pay:order:deliver'),
+    (71, 'admin:pay:order:refound'),
+
+    -- 员工管理
+    (14, 'admin:master:create'),
+    (15, 'admin:master:update'),
+    (16, 'admin:master:delete'),
+    (17, 'admin:master:session'),
+    (18, 'admin:master:logout'),
+    (34, 'admin:master:list'),
+    (55, 'admin:master:role'),
+    (72, 'admin:master:log'),
+
+    -- 角色管理
+    (24, 'admin:role:list'),
+    (25, 'admin:role:create'),
+    (25, 'admin:role:menu'),
+    (26, 'admin:role:info'),
+    (26, 'admin:role:menu'),
+    (26, 'admin:role:update'),
+    (27, 'admin:role:delete'),
+
+    -- 权限管理
+    (20, 'admin:permission:list'),
+    (21, 'admin:permission:create'),
+    (22, 'admin:permission:update'),
+    (23, 'admin:permission:delete'),
+
+    -- 菜单管理
+    (10, 'admin:menu:info'),
+    (10, 'admin:menu:list'),
+    (11, 'admin:menu:controls'),
+    (11, 'admin:menu:info'),
+    (11, 'admin:menu:list'),
+    (12, 'admin:menu:info'),
+    (12, 'admin:menu:update'),
+    (13, 'admin:menu:create'),
+    (19, 'admin:menu:delete'),
+
+    -- 任务管理
+    (28, 'admin:cron:list'),
+    (29, 'admin:cron:info'),
+    (29, 'admin:cron:update'),
+    (30, 'admin:cron:create'),
+    (31, 'admin:cron:delete'),
+    (32, 'admin:cron:run'),
+    (33, 'admin:cron:log'),
+
+    -- 存储管理
+    (44, 'admin:storage:file:list'),
+    (45, 'admin:storage:scene:list'),
+    (46, 'admin:storage:scene:create'),
+    (47, 'admin:storage:scene:update'),
+    (48, 'admin:storage:scene:delete'),
+    (49, 'admin:storage:channel:list'),
+    (50, 'admin:storage:channel:create'),
+    (51, 'admin:storage:channel:info'),
+    (51, 'admin:storage:channel:update'),
+    (52, 'admin:storage:channel:delete'),
+    (53, 'admin:storage:file:update'),
+    (54, 'admin:storage:file:delete'),
+
+    -- 支付管理
+    (36, 'admin:pay:channel:list'),
+    (37, 'admin:pay:channel:create'),
+    (38, 'admin:pay:channel:info'),
+    (38, 'admin:pay:channel:update'),
+    (39, 'admin:pay:channel:delete'),
+
+    -- 系统设置
+    (40, 'admin:config:web'),
+    (41, 'admin:config:ui'),
+    (42, 'admin:config:aliyun'),
+    (43, 'admin:pay:config');
