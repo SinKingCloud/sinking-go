@@ -3,7 +3,7 @@ module server
 go 1.26.0
 
 require (
-	github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261224124329-93413355e702
+	github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261226030119-6d5cb72a8289
 	github.com/afocus/captcha v0.0.0-20261010084330-e33d8d71d730
 	github.com/glebarez/sqlite v1.11.0
 	github.com/go-playground/locales v0.14.2
@@ -48,7 +48,7 @@ require (
 	github.com/subosito/gotenv v1.6.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/image v0.49.0 // indirect
-	modernc.org/libc v1.83.4 // indirect
+	modernc.org/libc v1.83.5 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.13.2 // indirect
 	modernc.org/sqlite v1.64.0 // indirect

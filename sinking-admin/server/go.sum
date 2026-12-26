@@ -2,10 +2,10 @@ cloud.google.com/go v0.26.0/go.mod h1:aQUYkXzVsufM+DwF1aE+0xfcU+56JwCaLick0ClmMT
 filippo.io/edwards25519 v1.2.0 h1:crnVqOiS4jqYleHd9vaKZ+HKtHfllngJIiOpNpoJsjo=
 filippo.io/edwards25519 v1.2.0/go.mod h1:xzAOLCNug/yB62zG1bQ8uziwrIqIuxhctzJT18Q77mc=
 github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03qcyfWMU=
-github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261224124329-93413355e702 h1:o0Nvsth2PuDmNHQZlPbm2QkkbNRjdG79X3Ahlr3OJ90=
-github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261224124329-93413355e702/go.mod h1:MHwT4vycY3UTpk3Zp8DSab1tw66kIHBlEinNm72hyjU=
-github.com/SinKingCloud/sinking-go/sinking-websocket v0.0.0-20261224124329-93413355e702 h1:HtIpF7aR56Zb3IBHBBWc9slXvxE2RKNh4E6R+7RjgAE=
-github.com/SinKingCloud/sinking-go/sinking-websocket v0.0.0-20261224124329-93413355e702/go.mod h1:+Mp1wrG+iHCLF2kwYBEonexKQLBWuX54Z1Vg43ItBjo=
+github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261226030119-6d5cb72a8289 h1:euW7cqpmhuWw/LQm6Au8pE5tt26LM7LSZbqOKILtx2E=
+github.com/SinKingCloud/sinking-go/sinking-web v0.0.0-20261226030119-6d5cb72a8289/go.mod h1:MHwT4vycY3UTpk3Zp8DSab1tw66kIHBlEinNm72hyjU=
+github.com/SinKingCloud/sinking-go/sinking-websocket v0.0.0-20261226030119-6d5cb72a8289 h1:M+t4FhgA9DGohhORyurpbxMUhqDNTGPoOtmdzzDhqWo=
+github.com/SinKingCloud/sinking-go/sinking-websocket v0.0.0-20261226030119-6d5cb72a8289/go.mod h1:+Mp1wrG+iHCLF2kwYBEonexKQLBWuX54Z1Vg43ItBjo=
 github.com/alibabacloud-go/alibabacloud-gateway-pop v0.0.6/go.mod h1:4EUIoxs/do24zMOGGqYVWgw0s9NtiylnJglOeEB5UJo=
 github.com/alibabacloud-go/alibabacloud-gateway-pop v0.0.8/go.mod h1:e3etxyckfZ4sHJsmA2uBz07BUMKQWyPeZNP0dqi/5kw=
 github.com/alibabacloud-go/alibabacloud-gateway-pop v0.1.8 h1:4V4NZVYRXV+/XunxbXADjIxbAzNYRXIxtBwA5vgzgfI=
@@ -31,8 +31,8 @@ github.com/alibabacloud-go/debug v0.0.0-20190504072949-9472017b5c68/go.mod h1:6p
 github.com/alibabacloud-go/debug v1.0.0/go.mod h1:8gfgZCCAC3+SCzjWtY053FrOcd4/qlH6IHTI4QyICOc=
 github.com/alibabacloud-go/debug v1.0.1 h1:MsW9SmUtbb1Fnt3ieC6NNZi6aEwrXfDksD4QA6GSbPg=
 github.com/alibabacloud-go/debug v1.0.1/go.mod h1:8gfgZCCAC3+SCzjWtY053FrOcd4/qlH6IHTI4QyICOc=
-github.com/alibabacloud-go/dm-20151123/v2 v2.11.3 h1:K2nN/Oq1gGPIemawfhGz0vIQghSVcSoZHzY/tcLqkfo=
-github.com/alibabacloud-go/dm-20151123/v2 v2.11.3/go.mod h1:DXtgD/3AUnzyEniU6cuzhgbEUh5n0qulmuKOAV5SWWI=
+github.com/alibabacloud-go/dm-20151123/v2 v2.11.4 h1:iK4ePZGWWftNlNRkeuiaWQW3ixET8JARP5oQddCIj8E=
+github.com/alibabacloud-go/dm-20151123/v2 v2.11.4/go.mod h1:lebtbKStJfOq5mm5ox8TQrHVGjPS4Pr4spSLFJtJYP0=
 github.com/alibabacloud-go/dysmsapi-20170525/v5 v5.6.0 h1:xJwU7B3ZjXvjL8EIpaLI5hP5TuxTfaWSJnBVga2D8Ms=
 github.com/alibabacloud-go/dysmsapi-20170525/v5 v5.6.0/go.mod h1:p0Bmq314NZfsFuQtxI2libnnlnjWSXQyfWMadk/078g=
 github.com/alibabacloud-go/endpoint-util v1.1.0/go.mod h1:O5FuCALmCKs2Ff7JFJMudHs0I5EBgecXXxZRyswlEjE=
