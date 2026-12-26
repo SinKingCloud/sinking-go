@@ -231,18 +231,14 @@ const useStyles: any = createStyles(({token, responsive}: any): any => ({
     },
     codeRow: {
         display: "flex",
-        alignItems: "flex-end",
         gap: 12,
 
         [responsive.mobile]: {
-            display: "block",
+            flexDirection: "column",
         },
     },
-    codeInputWrap: {
-        flex: 1,
-        minWidth: 0,
-    },
     codeInput: {
+        minWidth: 0,
         height: 32,
         borderRadius: token.borderRadius,
     },
@@ -253,7 +249,6 @@ const useStyles: any = createStyles(({token, responsive}: any): any => ({
 
         [responsive.mobile]: {
             width: "100%",
-            marginTop: 12,
         },
     },
 }));
@@ -580,26 +575,28 @@ const Verify = forwardRef<VerifyRef>((_, ref) => {
                                         {targetValue || "-"}
                                     </Typography.Text>
                                 </div>}
-                                <div className={styles.codeRow}>
-                                    <div className={styles.codeInputWrap}>
-                                        {isPasswordVerify ? <Form.Item
-                                                name="password"
-                                                label="登录密码"
-                                                rules={[
-                                                    {required: true, message: "请输入登录密码"},
-                                                    {min: 6, max: 20, message: "密码长度为 6-20 个字符"},
-                                                ]}>
-                                                <Input
-                                                    className={styles.codeInput}
-                                                    maxLength={20}
-                                                    showCount
-                                                    placeholder="请输入当前账号登录密码"
-                                                    autoFocus
-                                                />
-                                            </Form.Item> :
+                                {isPasswordVerify ? (
+                                    <Form.Item
+                                        name="password"
+                                        label="登录密码"
+                                        rules={[
+                                            {required: true, message: "请输入登录密码"},
+                                            {min: 6, max: 20, message: "密码长度为 6-20 个字符"},
+                                        ]}>
+                                        <Input
+                                            className={styles.codeInput}
+                                            maxLength={20}
+                                            showCount
+                                            placeholder="请输入当前账号登录密码"
+                                            autoFocus
+                                        />
+                                    </Form.Item>
+                                ) : (
+                                    <Form.Item label="验证码" htmlFor="code" required>
+                                        <div className={styles.codeRow}>
                                             <Form.Item
                                                 name="code"
-                                                label="验证码"
+                                                noStyle
                                                 rules={[
                                                     {required: true, message: "请输入验证码"},
                                                     {pattern: /^\d{6}$/, message: "验证码为 6 位数字"},
@@ -610,17 +607,18 @@ const Verify = forwardRef<VerifyRef>((_, ref) => {
                                                     placeholder="请输入 6 位验证码"
                                                     autoFocus
                                                 />
-                                            </Form.Item>}
-                                    </div>
-                                    {!isPasswordVerify && <Button
-                                        className={styles.resendButton}
-                                        loading={resendLoading}
-                                        disabled={countdown > 0}
-                                        onClick={() => sendCode(false, true)}
-                                    >
-                                        {countdown > 0 ? `${countdown}s 后重发` : "重新发送"}
-                                    </Button>}
-                                </div>
+                                            </Form.Item>
+                                            <Button
+                                                className={styles.resendButton}
+                                                loading={resendLoading}
+                                                disabled={countdown > 0}
+                                                onClick={() => sendCode(false, true)}
+                                            >
+                                                {countdown > 0 ? `${countdown}s 后重发` : "重新发送"}
+                                            </Button>
+                                        </div>
+                                    </Form.Item>
+                                )}
                             </div>
                         )}
                     </div>
