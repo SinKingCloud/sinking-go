@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9/logging"
 	"github.com/redis/go-redis/v9/maintnotifications"
 )
 
@@ -15,6 +16,7 @@ type Client struct {
 
 // NewClient 实例化redis
 func NewClient(host string, port string, pwd string, db int64) (*Client, error) {
+	logging.Disable()
 	address := fmt.Sprintf("%v:%v", host, port)
 	opt := &redis.UniversalOptions{
 		Addrs:           []string{address},
