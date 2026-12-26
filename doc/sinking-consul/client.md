@@ -112,7 +112,9 @@ func register(ctx context.Context, addr string) error {
 3. 客户端根据分组、服务名和实例地址选择探测起点，遇到网络请求错误时尝试切换到其他候选中心。每个请求的 HTTP 超时是 10 秒。`GetServer()` 返回当前选中地址。
 4. `Close()` 取消请求并等待后台任务退出，清空本地缓存。重复连接正在运行的客户端或关闭未启动的客户端会返回错误。
 
-注册中心地址使用 `host:port` 或 `http://host:port`。当前 [注册中心请求实现](../../sinking-consul/client/request.go) 只识别 `http://` 前缀。RPC 使用的 [公共 HTTP 传输配置](../../sinking-consul/client/constant.go) 跳过 TLS 证书校验。演示仅使用本机 HTTP，部署时需根据实际网络和传输要求评估接入方式。
+注册中心地址支持 `host:port`、`http://host:port` 和 `https://域名`。省略协议时默认使用 HTTP。通过 HTTPS 反向代理访问注册中心时，直接填写完整的 HTTPS 地址，例如 `[]string{"https://consul.example.com"}`。
+
+注册中心和业务 RPC 分别使用各自地址中的协议。两者使用 HTTPS 时，SDK 都会校验证书链和主机名。使用私有 CA 时，请在运行 SDK 的机器或容器中信任该 CA 的根证书。
 
 ### 发现一个服务
 

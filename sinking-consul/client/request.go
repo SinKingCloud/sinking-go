@@ -142,7 +142,7 @@ func (c *Client) getConfigList(lastSyncTime int64) (int64, []*Config, error) {
 
 // request 向集群节点发送请求
 func (c *Client) request(address string, action string, body interface{}) (ResponseCode, string, []byte, error) {
-	if !strings.HasPrefix(address, "http://") {
+	if !strings.HasPrefix(address, "http://") && !strings.HasPrefix(address, "https://") {
 		address = "http://" + address
 	}
 	if !strings.HasSuffix(address, "/") {

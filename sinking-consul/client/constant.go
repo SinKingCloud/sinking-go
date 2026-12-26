@@ -1,7 +1,6 @@
 package client
 
 import (
-	"crypto/tls"
 	"encoding/json"
 	"net/http"
 	"time"
@@ -47,9 +46,6 @@ var (
 			DisableCompression:    false, // 启用压缩
 			ForceAttemptHTTP2:     true,  // 尝试使用 HTTP/2
 			ExpectContinueTimeout: 1 * time.Second,
-			TLSClientConfig: &tls.Config{
-				InsecureSkipVerify: true,
-			},
 		},
 	}
 )
