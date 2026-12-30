@@ -229,20 +229,6 @@
             background: color-mix(in srgb, var(--accent), #ffffff 22%);
             box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent), transparent 88%);
         }
-        .eyebrow[data-state="done"] {
-            color: color-mix(in srgb, var(--success), var(--muted) 35%);
-        }
-        .eyebrow[data-state="done"] .status-dot {
-            background: var(--success);
-            box-shadow: 0 0 0 4px color-mix(in srgb, var(--success), transparent 84%);
-        }
-        .eyebrow[data-state="error"] {
-            color: var(--error-text);
-        }
-        .eyebrow[data-state="error"] .status-dot {
-            background: var(--error-solid);
-            box-shadow: 0 0 0 4px color-mix(in srgb, var(--error-solid), transparent 84%);
-        }
         .hero-title-row {
             display: flex;
             align-items: center;
@@ -1179,7 +1165,7 @@
     <div class="workspace">
         <header class="hero">
             <div class="hero-copy">
-                <div class="eyebrow" id="hero-eyebrow"><span class="status-dot" aria-hidden="true"></span><span id="hero-eyebrow-text">SYSTEM INITIALIZATION</span></div>
+                <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span>SYSTEM INITIALIZATION</div>
                 <div class="hero-title-row">
                     <svg viewBox="0 0 129 112" aria-hidden="true">
                         <path d="M104.73 0c1.77 1.26 1.92 3.42 2.67 5.19 6.79 15.94 13.47 31.93 20.18 47.9 3.38 8-.51 13.91-9.27 13.92-20.09 0-40.18 0-60.27.06a3.67 3.67 0 0 1-4-2.64c-7.17-17.3-14.49-34.55-21.69-51.84C29.71 6.26 33.26.42 39.86 0a4.57 4.57 0 0 0 2.37.26h60.13a4.68 4.68 0 0 0 2.37-.26z"/>
@@ -1530,8 +1516,6 @@
         const toggleBtn = document.getElementById('toggle');
         const toggleText = document.getElementById('toggle-text');
         const slaveField = document.getElementById('slave');
-        const heroEyebrow = document.getElementById('hero-eyebrow');
-        const heroEyebrowText = document.getElementById('hero-eyebrow-text');
         const heroSub = document.getElementById('hero-sub');
         const step4Title = document.getElementById('step4-title');
         const step4Sub = document.getElementById('step4-sub');
@@ -1764,8 +1748,6 @@
 
         function resetHeroHeader() {
             document.title = '首次安装 · Sinking-Admin';
-            delete heroEyebrow.dataset.state;
-            heroEyebrowText.textContent = 'SYSTEM INITIALIZATION';
             heroSub.textContent = defaultHeroSub;
         }
 
@@ -1967,8 +1949,6 @@
             successView.hidden = true;
             installingView.hidden = false;
             document.title = '正在安装 · Sinking-Admin';
-            delete heroEyebrow.dataset.state;
-            heroEyebrowText.textContent = 'INSTALLING SYSTEM';
             heroSub.textContent = '正在校验连接并初始化系统数据，请稍候…';
             renderStep();
 
@@ -1982,8 +1962,6 @@
                 installingView.hidden = true;
                 successView.hidden = false;
                 document.title = '安装完成 · Sinking-Admin';
-                heroEyebrow.dataset.state = 'done';
-                heroEyebrowText.textContent = 'SYSTEM READY';
                 heroSub.textContent = '系统初始化已完成，核心服务已就绪。';
                 stepper.dataset.complete = 'true';
                 renderStep();
@@ -2035,8 +2013,6 @@
                 installingView.hidden = true;
                 failureView.hidden = false;
                 document.title = failHeading.textContent + ' · Sinking-Admin';
-                heroEyebrow.dataset.state = 'error';
-                heroEyebrowText.textContent = uncertain ? 'CHECK STATUS' : 'INSTALL FAILED';
                 heroSub.textContent = uncertain ? '请确认网络连接并刷新首页。' : '安装未能完成，请根据失败原因修正配置后重试。';
                 renderStep();
 
