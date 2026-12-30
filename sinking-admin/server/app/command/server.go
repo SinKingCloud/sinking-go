@@ -35,36 +35,32 @@ func (s *Server) initDaemon() error {
 }
 
 func (s *Server) start() error {
-	if s.IsService {
-		global.App.Log.Println("正在启动服务...")
-	} else {
-		fmt.Println("正在启动服务...")
-	}
+	global.App.Log.Println("正在启动服务...")
 	if err := s.daemon.Start(); err != nil {
 		return fmt.Errorf("启动失败: %w", err)
 	}
-	if !s.IsService {
-		fmt.Println("服务已启动")
+	if !s.daemon.IsChildProcess() {
+		global.App.Log.Println("服务已启动")
 	}
 	return nil
 }
 
 func (s *Server) stop() error {
-	fmt.Println("正在停止服务...")
+	global.App.Log.Println("正在停止服务...")
 	if err := s.daemon.Stop(); err != nil {
 		return fmt.Errorf("停止失败: %w", err)
 	}
-	fmt.Println("服务已停止")
+	global.App.Log.Println("服务已停止")
 	return nil
 }
 
 func (s *Server) restart() error {
-	fmt.Println("正在重启服务...")
+	global.App.Log.Println("正在重启服务...")
 	if err := s.daemon.Reload(); err != nil {
 		return fmt.Errorf("重启失败: %w", err)
 	}
 	if !s.daemon.IsChildProcess() {
-		fmt.Println("服务已重启")
+		global.App.Log.Println("服务已重启")
 	}
 	return nil
 }
