@@ -9,7 +9,6 @@ import (
 	queueReload "server/app/queue/reload"
 	queueTask "server/app/queue/task"
 	"server/app/util/str"
-	"server/global"
 	"strconv"
 	"strings"
 	"time"
@@ -18,10 +17,7 @@ import (
 // notify 通知各节点重载计划任务
 func (s *service) notify() {
 	if err := s.reloadQueue.SendBroadcastTask(&queueReload.Message{}); err != nil {
-		global.App.Log.Println("广播计划任务变更失败", err)
-		if err = s.ReloadAll(); err != nil {
-			global.App.Log.Println(err)
-		}
+		_ = s.ReloadAll()
 	}
 }
 
@@ -29,7 +25,6 @@ func (s *service) notify() {
 func (s *service) log(taskId int64, contents ...string) {
 	id, err := str.GetSnowWorkIns().TryGetId()
 	if err != nil {
-		global.App.Log.Println("生成任务日志编号失败", err)
 		return
 	}
 	data := &model.TaskLog{
@@ -39,9 +34,7 @@ func (s *service) log(taskId int64, contents ...string) {
 		CreateTime: str.DateTime(time.Now()),
 	}
 	if err := s.logQueue.SendUnicastTask(&queueLog.Message{Log: data}); err != nil {
-		if err = s.repositoryTaskLog.Create(data); err != nil {
-			global.App.Log.Println("记录计划任务日志失败", err)
-		}
+		_ = s.repositoryTaskLog.Create(data)
 	}
 }
 

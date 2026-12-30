@@ -65,7 +65,7 @@ func Deliver() error {
 - `ListenReceiveUnicast(topic, fn)` 和 `ListenReceiveBroadcast(topic, fn)` 返回注册错误。每次注册创建独立监听通道，容量为 10,000 条。回调 `func(MqMsg) bool` 可读取 `Topic`、`Body` 和 `RunType`。内存实现忽略返回值，返回 false 不会重投。
 - `SendUnicast(topic, body)` 返回 `(MqMsg, error)`。随机选中的监听通道已满时直接报错，不尝试其他监听器。
 - `SendBroadcast(topic, body)` 也返回 `(MqMsg, error)`。广播跳过已满的通道，即使全部跳过也可能返回 nil。两种模式在没有对应订阅或队列关闭时都会报错。
-- 泛型发送方法不返回序列化或投递错误。消费端忽略解码失败和业务返回的错误，工作协程通过 `Try` 捕获 panic 后跳过该条消息。需要排查失败时在业务函数中主动记录，参考 [同步处理](../../../../sinking-consul/server/app/service/task/sync.go)。底层监听回调要自行处理异常。
+- 泛型发送方法不返回序列化或投递错误。消费端忽略解码失败和业务返回的错误，工作协程通过 `Try` 捕获 panic 后跳过该条消息。[集群同步](../../../../sinking-consul/server/app/service/task/sync.go) 由定时任务在下一个周期重新发起，队列不会自动重投。底层监听回调要自行处理异常。
 
 ## 停机
 

@@ -28,9 +28,7 @@ func (s *service) Start() {
 		pipe := client.TxPipeline()
 		pipe.ZRemRangeByScore(ctx, nodes, "-inf", strconv.FormatInt(now-30, 10))
 		pipe.ZAdd(ctx, nodes, redis.Z{Score: float64(now), Member: node})
-		if _, err := pipe.Exec(ctx); err != nil {
-			global.App.Log.Println("更新实例心跳失败", err)
-		}
+		_, _ = pipe.Exec(ctx)
 	}
 	heartbeat()
 	s.wg.Go(func() {
@@ -41,9 +39,7 @@ func (s *service) Start() {
 			case <-ticker.C:
 				heartbeat()
 			case <-s.stop:
-				if err := client.ZRem(ctx, nodes, node).Err(); err != nil {
-					global.App.Log.Println("移除实例心跳失败", err)
-				}
+				client.ZRem(ctx, nodes, node)
 				return
 			}
 		}

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"server/app/util/str"
-	"server/global"
 	"strconv"
 	"time"
 )
@@ -16,18 +15,14 @@ func (s *service) NotifyMessageRefresh(userIds []int64) {
 	}
 	id, err := str.GetSnowWorkIns().TryGetId()
 	if err != nil {
-		global.App.Log.Println("生成消息提醒编号失败", err)
 		return
 	}
-	err = s.SendMessage(&Message{
+	_ = s.SendMessage(&Message{
 		Id:   strconv.FormatInt(id, 10),
 		Type: MessageRefresh,
 		Data: map[string]bool{"refresh": true},
 		Time: time.Now().UnixMilli(),
 	}, userIds)
-	if err != nil {
-		global.App.Log.Println("发送消息提醒失败", err)
-	}
 }
 
 // SendMessage 向指定前台用户或会话发送消息，不指定接收人时广播。

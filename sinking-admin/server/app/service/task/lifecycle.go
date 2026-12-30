@@ -9,7 +9,6 @@ import (
 	"server/app/model"
 	queueReload "server/app/queue/reload"
 	queueTask "server/app/queue/task"
-	"server/global"
 	"sort"
 	"strconv"
 	"time"
@@ -55,9 +54,7 @@ func (s *service) Start() error {
 	}
 	// Redis 广播断线时可能错过通知，各节点每分钟对照数据库恢复本地调度。
 	err := s.cron.AddFunc("reload", "@every 1m", time.Time{}, func(_ time.Time) {
-		if err := s.ReloadAll(); err != nil {
-			global.App.Log.Println(err)
-		}
+		_ = s.ReloadAll()
 	})
 	if err != nil {
 		return err

@@ -1,10 +1,6 @@
 package task
 
-import (
-	"time"
-
-	"server/global"
-)
+import "time"
 
 // runSave 定时保存数据
 func (s *service) runSave() {
@@ -22,13 +18,9 @@ func (s *service) runSave() {
 
 func (s *service) save() {
 	if s.nodeService != nil {
-		if err := s.nodeService.Save(); err != nil {
-			global.App.Log.Printf("保存节点状态失败: %v", err)
-		}
+		_ = s.nodeService.Save()
 	}
 	if s.clusterService != nil {
-		if err := s.clusterService.Save(); err != nil {
-			global.App.Log.Printf("保存集群状态失败: %v", err)
-		}
+		_ = s.clusterService.Save()
 	}
 }

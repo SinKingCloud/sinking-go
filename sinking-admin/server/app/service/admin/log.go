@@ -10,7 +10,6 @@ import (
 	"server/app/util/ip"
 	"server/app/util/page"
 	"server/app/util/str"
-	"server/global"
 	"strings"
 	"time"
 )
@@ -62,12 +61,10 @@ func (s *service) CreateLog(userId int64, requestId string, requestIp string, ty
 // consumeLogTask 消费用户操作日志消息。
 func (s *service) consumeLogTask(task *queueUserLog.Task) error {
 	if task == nil || task.Log == nil {
-		global.App.Log.Println("用户操作日志消息为空")
 		return nil
 	}
 	data := task.Log
 	if _, ok := user_log_type.Map()[data.Type]; !ok || data.Id <= 0 || data.UserId <= 0 || data.Title == "" || time.Time(data.CreateTime).IsZero() {
-		global.App.Log.Println("用户操作日志消息参数不合法")
 		return nil
 	}
 	data.Location = "未知"

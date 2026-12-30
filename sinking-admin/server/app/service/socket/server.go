@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"server/app/constant"
 	"server/app/util/str"
-	"server/global"
 	"strings"
 	"time"
 
@@ -114,12 +113,10 @@ func (s *service) newServer() *sinking_websocket.Server {
 			info := connection.Request().Context().Value(sessionKey{}).(*session)
 			s.renewConnectionId(info, connection.ID())
 		}),
-		sinking_websocket.WithDisconnectHandler(func(connection *sinking_websocket.Connection, err error) {
+		sinking_websocket.WithDisconnectHandler(func(connection *sinking_websocket.Connection, _ error) {
 			info := connection.Request().Context().Value(sessionKey{}).(*session)
 			s.deleteConnection(info.group, info.id, connection)
-			if err := s.queue.Unbind(info.group, info.id, connection.ID()); err != nil {
-				global.App.Log.Println("移除连接路由失败", err)
-			}
+			_ = s.queue.Unbind(info.group, info.id, connection.ID())
 		}),
 	)
 }
@@ -173,7 +170,6 @@ func (s *service) renewConnectionId(info *session, connectionId string) {
 		return
 	}
 	if err := s.queue.Bind(info.group, info.id, connectionId); err != nil {
-		global.App.Log.Println("续期连接路由失败", err)
 		return
 	}
 	info.renewAt = now.Add(constant.CacheTimeWithSocketRenew)
