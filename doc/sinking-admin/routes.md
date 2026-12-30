@@ -14,7 +14,7 @@
 | `/test` | POST JSON | [测试 MySQL 和 Redis 连接](../../sinking-admin/server/app/http/controller/install/test.go)，不建库、不建表、不保存配置 |
 | `/install` | POST JSON | [提交安装](../../sinking-admin/server/app/http/controller/install/install.go)，初始化数据库和管理员，保存配置并启用业务路由 |
 
-`/test` 和 `/install` 都使用业务接口的 [`ValidatorAll`](util/context/README.md#绑定与校验) 绑定查询参数、URL 编码表单和 JSON。安装页使用 POST JSON，密码请放在请求体中。`/test` 只接收 MySQL 和 Redis 连接字段，`/install` 还接收管理员账号 `account` 和初始密码 `password`。
+`/test` 和 `/install` 都使用业务接口的 [`ValidatorAll`](util/context/README.md#绑定与校验) 绑定查询参数、URL 编码表单和 JSON。安装页使用 POST JSON，密码请放在请求体中。数据库配置页点击「下一步」时，`/test` 接收 MySQL 连接字段和 `mysql_only: true`，只检查 MySQL。省略 `mysql_only` 时，`/test` 同时检查 MySQL 和 Redis。只有 `/install` 接收管理员账号 `account` 和初始密码 `password`。
 
 两个接口都会核对连接参数与当前进程的[环境变量](operations.md#配置从哪里读)。若提示某一项不一致，请调整表单值，或修改环境变量并重启服务。测试返回 `data.create_database: true` 表示主库连接成功，目标数据库尚不存在，正式安装时才会尝试创建。
 

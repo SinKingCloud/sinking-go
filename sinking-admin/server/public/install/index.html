@@ -1281,7 +1281,7 @@
                                         <span id="toggle-text">配置从库</span>
                                     </button>
                                 </div>
-                                <p>填写 MySQL 主库连接信息，安装时将自动检测连通性并建表。</p>
+                                <p>填写 MySQL 连接信息，点击下一步检查主库和已配置的从库。</p>
                             </div>
 
                             <div class="grid grid-host">
@@ -1327,7 +1327,6 @@
                             <div class="pane-head">
                                 <div class="pane-title-row">
                                     <h2>缓存与队列</h2>
-                                    <button type="button" class="pane-btn" id="test-btn">测试连接</button>
                                 </div>
                                 <p>填写 Redis 服务连接信息，用于会话缓存与异步队列。</p>
                             </div>
@@ -1356,8 +1355,6 @@
                                     </div>
                                 </label>
                             </div>
-                            <p class="field-help">测试连接会同时检查 MySQL 和 Redis，不会建库或保存配置。</p>
-                            <p class="field-help" id="test-result" role="status" hidden></p>
                         </section>
 
                         <!-- Step 3: Super Admin & Confirm -->
@@ -1397,6 +1394,7 @@
                                     <button type="button" class="link-edit" data-jump="1">修改</button>
                                 </div>
                             </div>
+                            <p class="field-help" id="create-database" hidden>目标数据库不存在，安装时将尝试创建。</p>
                         </section>
                     </fieldset>
 
@@ -1508,8 +1506,7 @@
         const nextBtn = document.getElementById('next-btn');
         const nextText = document.getElementById('next-text');
         const status = document.getElementById('status');
-        const testBtn = document.getElementById('test-btn');
-        const testResult = document.getElementById('test-result');
+        const createDatabase = document.getElementById('create-database');
         const alertBox = document.getElementById('alert');
         const alertText = document.getElementById('alert-text');
         const alertFix = document.getElementById('alert-fix');
@@ -1668,7 +1665,6 @@
         form.addEventListener('input', event => {
             if (event.target instanceof HTMLInputElement) {
                 event.target.classList.remove('is-invalid');
-                if (currentStep < 2) testResult.hidden = true;
                 setError('');
             }
             if (!installed) updateSummary();
@@ -1751,13 +1747,28 @@
             heroSub.textContent = defaultHeroSub;
         }
 
-        function goToStep(target, keepError) {
-            if (target < 0 || target >= totalConfigSteps || submitting || installed) return;
+        async function goToStep(target, keepError) {
+            if (target < 0 || target >= totalConfigSteps || fields.disabled || installed) return;
             const leavingFailure = failed;
             if (!leavingFailure && target === currentStep) return;
             if (!leavingFailure && target > currentStep) {
                 for (let i = currentStep; i < target; i++) {
                     if (!validatePane(i)) return;
+                }
+                setError('');
+                fields.disabled = prevBtn.disabled = nextBtn.disabled = stepper.inert = true;
+                nextBtn.dataset.loading = 'true';
+                nextText.textContent = '测试中…';
+                try {
+                    const result = await request('/test', target === 1);
+                    createDatabase.hidden = !result.create_database;
+                } catch (error) {
+                    setError(error instanceof TypeError ? '连接中断，请稍后重试。' : error.message, detectErrorStep(error.message));
+                    return;
+                } finally {
+                    fields.disabled = prevBtn.disabled = nextBtn.disabled = stepper.inert = false;
+                    nextBtn.dataset.loading = 'false';
+                    nextText.textContent = '下一步';
                 }
             }
             if (leavingFailure) {
@@ -1813,9 +1824,10 @@
             }
         });
 
-        async function request(path) {
-            const data = {};
-            for (const input of fields.querySelectorAll('input')) {
+        async function request(path, mysqlOnly = false) {
+            const data = mysqlOnly ? {mysql_only: true} : {};
+            const source = mysqlOnly ? panes[0] : fields;
+            for (const input of source.querySelectorAll('input')) {
                 if (path === '/test' && !/^(mysql|redis)_/.test(input.name)) continue;
                 data[input.name] = input.type === 'number' ? Number(input.value)
                     : input.hasAttribute('data-trim') ? input.value.trim() : input.value;
@@ -1830,26 +1842,6 @@
             if (result.code !== 200) throw new Error(result.message || '请求失败，请稍后重试。');
             return result.data || {};
         }
-
-        testBtn.addEventListener('click', async () => {
-            if (fields.disabled || !validatePane(1)) return;
-            setError('');
-            testResult.hidden = true;
-            fields.disabled = prevBtn.disabled = nextBtn.disabled = stepper.inert = true;
-            testBtn.textContent = '测试中…';
-            try {
-                const result = await request('/test');
-                testResult.textContent = result.create_database
-                    ? 'MySQL 和 Redis 连接成功。目标数据库不存在，安装时将尝试创建。'
-                    : 'MySQL 和 Redis 连接成功。';
-                testResult.hidden = false;
-            } catch (error) {
-                setError(error instanceof TypeError ? '连接中断，请稍后重试。' : error.message, detectErrorStep(error.message));
-            } finally {
-                fields.disabled = prevBtn.disabled = nextBtn.disabled = stepper.inert = false;
-                testBtn.textContent = '测试连接';
-            }
-        });
 
         /* Clipboard copy with HTTP LAN fallback */
         async function copyText(text) {

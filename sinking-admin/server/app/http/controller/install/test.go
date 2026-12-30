@@ -19,14 +19,15 @@ import (
 // Test 使用临时连接检查 MySQL 和 Redis，不初始化业务服务。
 func Test(c *context.Context) {
 	var form struct {
+		MysqlOnly   bool   `json:"mysql_only" default:"false" label:"仅测试MySQL"`
 		MysqlMaster string `json:"mysql_master" default:"" validate:"required" label:"MySQL主库地址"`
 		MysqlSlave  string `json:"mysql_slave" default:"" label:"MySQL从库地址"`
 		MysqlPort   int    `json:"mysql_port" default:"0" validate:"min=1,max=65535" label:"MySQL端口"`
 		MysqlUser   string `json:"mysql_user" default:"" validate:"required" label:"MySQL用户名"`
 		MysqlPwd    string `json:"mysql_pwd" default:"" label:"MySQL密码"`
 		MysqlName   string `json:"mysql_name" default:"" validate:"required,max=64" label:"数据库名"`
-		RedisHost   string `json:"redis_host" default:"" validate:"required" label:"Redis地址"`
-		RedisPort   int    `json:"redis_port" default:"0" validate:"min=1,max=65535" label:"Redis端口"`
+		RedisHost   string `json:"redis_host" default:"" validate:"required_unless=MysqlOnly true" label:"Redis地址"`
+		RedisPort   int    `json:"redis_port" default:"0" validate:"required_unless=MysqlOnly true,omitempty,min=1,max=65535" label:"Redis端口"`
 		RedisPwd    string `json:"redis_pwd" default:"" label:"Redis密码"`
 		RedisDb     int    `json:"redis_db" default:"0" validate:"min=0" label:"Redis库号"`
 	}
@@ -34,18 +35,21 @@ func Test(c *context.Context) {
 		c.Error(msg)
 		return
 	}
-	for key, value := range map[string]any{
+	settings := map[string]any{
 		constant.MysqlMaster: form.MysqlMaster,
 		constant.MysqlSlave:  form.MysqlSlave,
 		constant.MysqlPort:   form.MysqlPort,
 		constant.MysqlUser:   form.MysqlUser,
 		constant.MysqlPwd:    form.MysqlPwd,
 		constant.MysqlName:   form.MysqlName,
-		constant.RedisHost:   form.RedisHost,
-		constant.RedisPort:   form.RedisPort,
-		constant.RedisPwd:    form.RedisPwd,
-		constant.RedisDb:     form.RedisDb,
-	} {
+	}
+	if !form.MysqlOnly {
+		settings[constant.RedisHost] = form.RedisHost
+		settings[constant.RedisPort] = form.RedisPort
+		settings[constant.RedisPwd] = form.RedisPwd
+		settings[constant.RedisDb] = form.RedisDb
+	}
+	for key, value := range settings {
 		name := strings.ToUpper(strings.ReplaceAll(key, ".", "_"))
 		if env := os.Getenv(name); env != "" && env != fmt.Sprint(value) {
 			c.Error(fmt.Sprintf("安装参数与环境变量 %s 不一致，请核对后重试", name))
@@ -73,6 +77,10 @@ func Test(c *context.Context) {
 			return
 		}
 		missing = true
+	}
+	if form.MysqlOnly {
+		c.SuccessWithData("MySQL 连接成功", sinking_web.H{"create_database": missing})
+		return
 	}
 	client, err := redis.NewClient(form.RedisHost, strconv.Itoa(form.RedisPort), form.RedisPwd, int64(form.RedisDb))
 	if err != nil {
