@@ -1,11 +1,17 @@
 package bootstrap
 
-import "server/global"
+import (
+	"server/app/util/captcha"
+	"server/global"
+)
 
 // Load 加载配置、缓存和数据库
 func Load() error {
 	LoadLog()
 	if err := LoadConf(); err != nil {
+		return err
+	}
+	if err := captcha.InitSlide(); err != nil {
 		return err
 	}
 	LoadCache()

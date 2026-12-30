@@ -8,11 +8,16 @@ import (
 	"server/app/queue"
 	"server/app/service"
 	"server/global"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 // Load MySQL 主库和 Redis 地址都已配置时才连接业务服务。
 func Load() (installed bool, err error) {
 	LoadLog()
+	if err := mysql.SetLogger(global.App.Log); err != nil {
+		return false, err
+	}
 	if err := LoadConf(); err != nil {
 		return false, err
 	}

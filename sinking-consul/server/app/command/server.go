@@ -10,6 +10,7 @@ import (
 	"server/app/util/daemon"
 	"server/app/util/platform"
 	"server/bootstrap"
+	"server/global"
 )
 
 const (
@@ -56,11 +57,15 @@ func (s *Server) run(stop <-chan struct{}) (err error) {
 }
 
 func (s *Server) start() error {
-	fmt.Println("正在启动服务...")
+	if s.IsService {
+		global.App.Log.Println("正在启动服务...")
+	} else {
+		fmt.Println("正在启动服务...")
+	}
 	if err := s.daemon.Start(); err != nil {
 		return fmt.Errorf("启动失败: %w", err)
 	}
-	if !s.daemon.IsChildProcess() {
+	if !s.IsService {
 		fmt.Println("服务已启动")
 	}
 	return nil

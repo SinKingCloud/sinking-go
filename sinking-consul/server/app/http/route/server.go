@@ -71,6 +71,7 @@ func (s *Server) start() {
 	listener := s.listener
 	s.listener = nil
 	s.server = &http.Server{
+		ErrorLog:          global.App.Log,
 		Addr:              listener.Addr().String(),
 		Handler:           s,
 		ReadTimeout:       time.Minute,

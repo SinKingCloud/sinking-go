@@ -2,26 +2,29 @@ package captcha
 
 import (
 	"errors"
+	"fmt"
+	"sync"
+
 	images "github.com/wenlng/go-captcha-assets/resources/images_v2"
 	"github.com/wenlng/go-captcha-assets/resources/tiles"
 	"github.com/wenlng/go-captcha/v2/slide"
-	"log"
 )
 
 var slideCapt slide.Captcha
 
-func init() {
+// InitSlide 加载滑块资源，初始化失败由调用方处理。
+var InitSlide = sync.OnceValue(func() error {
 	builder := slide.NewBuilder(
 		slide.WithGenGraphNumber(1),
 		slide.WithEnableGraphVerticalRandom(true),
 	)
 	img, err := images.GetImages()
 	if err != nil {
-		log.Fatalln(err)
+		return fmt.Errorf("加载验证码背景失败: %w", err)
 	}
 	graphs, err := tiles.GetTiles()
 	if err != nil {
-		log.Fatalln(err)
+		return fmt.Errorf("加载验证码图块失败: %w", err)
 	}
 	var newGraphs = make([]*slide.GraphImage, 0, len(graphs))
 	for i := 0; i < len(graphs); i++ {
@@ -37,10 +40,14 @@ func init() {
 		slide.WithBackgrounds(img),
 	)
 	slideCapt = builder.Make()
-}
+	return nil
+})
 
 // GenSlide 生成滑动验证码
 func GenSlide() (result *slide.Block, masterImage string, tileImage string, height int, width int, err error) {
+	if err = InitSlide(); err != nil {
+		return
+	}
 	captData, err := slideCapt.Generate()
 	if err != nil {
 		return nil, "", "", 0, 0, errors.New("生成验证码失败")

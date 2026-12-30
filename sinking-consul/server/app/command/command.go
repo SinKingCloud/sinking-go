@@ -8,6 +8,10 @@ import (
 	"strings"
 
 	"server/app/util/daemon"
+	"server/bootstrap"
+	"server/global"
+
+	goDaemon "github.com/sevlyar/go-daemon"
 )
 
 const usage = `使用方法:
@@ -29,11 +33,13 @@ const usage = `使用方法:
 
 // Server 管理服务运行命令。
 type Server struct {
-	daemon *daemon.Daemon
+	daemon    *daemon.Daemon
+	IsService bool // 前台服务或守护子进程
 }
 
 // Execute 执行服务命令。
 func (s *Server) Execute(args []string) error {
+	s.IsService = false
 	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
 		fmt.Println(usage)
 		return nil
@@ -56,12 +62,16 @@ func (s *Server) Execute(args []string) error {
 	if options.NArg() > 0 {
 		return fmt.Errorf("无法识别的命令参数: %s", strings.Join(options.Args(), " "))
 	}
+	s.IsService = command == "run" || command == "start" && goDaemon.WasReborn()
+	if s.IsService {
+		bootstrap.LoadLog()
+	}
 	if err := s.initDaemon(); err != nil {
 		return err
 	}
 	switch command {
 	case "run":
-		fmt.Println("以前台模式运行服务...")
+		global.App.Log.Println("以前台模式运行服务...")
 		return s.daemon.Run()
 	case "install":
 		return s.install()

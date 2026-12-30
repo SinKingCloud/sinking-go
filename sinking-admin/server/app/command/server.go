@@ -8,6 +8,7 @@ import (
 	"server/app/constant"
 	"server/app/util/daemon"
 	"server/app/util/platform"
+	"server/global"
 )
 
 // initDaemon 初始化守护进程
@@ -34,11 +35,15 @@ func (s *Server) initDaemon() error {
 }
 
 func (s *Server) start() error {
-	fmt.Println("正在启动服务...")
+	if s.IsService {
+		global.App.Log.Println("正在启动服务...")
+	} else {
+		fmt.Println("正在启动服务...")
+	}
 	if err := s.daemon.Start(); err != nil {
 		return fmt.Errorf("启动失败: %w", err)
 	}
-	if !s.daemon.IsChildProcess() {
+	if !s.IsService {
 		fmt.Println("服务已启动")
 	}
 	return nil

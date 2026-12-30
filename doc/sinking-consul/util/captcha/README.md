@@ -86,6 +86,6 @@ func CheckSlideAnswer(store cache.Interface, id string, x, y int) bool {
 
 - `CheckSlide(x, y, block)` 要求横、纵坐标与目标的偏差各不超过 4 像素。`block == nil` 时返回 `false`。请提交滑块在原图中的最终坐标，缩放显示后须换算回原图像素。
 - [缓存常量](../../../../sinking-consul/server/app/constant/cache.go) 使用 `Captcha_` 前缀，有效期为 `10 * time.Minute`。项目先 `Get` 再 `Delete`，即使答错也要重新获取验证码。两步之间可能有并发读取，严格的一次性校验需要缓存支持原子取出并删除。
-- 导入包时自动加载滑块资源。背景或图块加载失败会调用 `log.Fatalln` 退出进程。正常生成过程中的失败通过 `GenSlide` 的 `error` 返回。字符验证码在首次调用时通过 `NewTtf()` 加载内置字体，加载失败会 panic。
+- 服务启动时调用 `InitSlide()` 加载滑块资源。加载失败时，服务通过 `global.App.Log` 记录错误并退出。独立调用 `GenSlide()` 时会自动完成同一次初始化，失败时返回 `error`。字符验证码在首次调用时通过 `NewTtf()` 加载内置字体，加载失败会 panic。
 
 源码见 [字符生成](../../../../sinking-consul/server/app/util/captcha/captcha.go)、[内置字体](../../../../sinking-consul/server/app/util/captcha/ttf.go)、[滑块生成与校验](../../../../sinking-consul/server/app/util/captcha/slider.go)。

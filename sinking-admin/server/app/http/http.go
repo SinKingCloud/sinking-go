@@ -61,6 +61,7 @@ func (s *Server) Run(lifecycle daemon.Lifecycle, installed bool) error {
 	// 强制断开连接后仍要等请求结束，升级后的连接交给 Socket 服务。
 	var connections sync.WaitGroup
 	server := &http.Server{
+		ErrorLog:     global.App.Log,
 		Handler:      handler,
 		ReadTimeout:  time.Minute,
 		WriteTimeout: time.Minute,

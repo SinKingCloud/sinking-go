@@ -2,7 +2,6 @@ package database
 
 import (
 	"log"
-	"os"
 	"reflect"
 	"time"
 
@@ -64,7 +63,7 @@ func (d *Database) BatchExecute(slice interface{}, batchSize int, fn func(batch 
 
 func newLogger() logger.Interface {
 	return logger.New(
-		log.New(os.Stdout, "\r\n", log.LstdFlags), //io writer（日志输出的目标，前缀和日志包含的内容——译者注）
+		log.Default(),
 		logger.Config{
 			SlowThreshold:             time.Second,   // 慢 SQL 阈值
 			LogLevel:                  logger.Silent, // 日志级别
