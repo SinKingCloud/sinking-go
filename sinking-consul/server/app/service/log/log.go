@@ -18,6 +18,7 @@ const (
 // Service 接口
 type Service interface {
 	Create(ip string, types int, title string, content string)                            //插入数据
+	Clear(day int) (int64, error)                                                         //清理操作日志
 	Select(where *log.SelectLog, queryPage *page.Query) (*page.Result[*model.Log], error) //查询数据
 	Close()                                                                               //等待日志写入完成
 }

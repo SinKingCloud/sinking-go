@@ -130,6 +130,20 @@ curl -fsS "$BASE/admin/config/list" \
 - 省略 `page` 或设为 0 时按游标查询。`has_more` 为真时，将 `next_cursor_id` 和返回的 `next_cursor_last_id` 分别作为下一次的 `cursor_id`、`cursor_last_id`，保持相同筛选和排序。
 - 创建时间和更新时间支持 `create_time_start`、`create_time_end`、`update_time_start`、`update_time_end`，使用 `2026-01-01 00:00:00` 形式。排序字段由各控制器限定，排序方向为 `asc` 或 `desc`。详见 [分页工具](util/page/README.md)。
 
+### 清理操作日志
+
+`/admin/person/log` 默认查询日志。管理页面使用 `POST` 提交清理请求。接口按 `action` 区分操作，已登录的 `GET` 请求携带 `action=clear` 和有效的 `day` 也会执行删除。查询时请省略 `action` 或设为 `list`。
+
+`day` 为要保留的天数，必须是正整数。请将 `action` 和 `day` 放在同一处。有请求体时，接口只从请求体读取这两个字段。下面的请求会永久删除当前实例中创建时间早于 30 天前的全部操作日志，列表筛选条件不参与清理。
+
+```bash
+curl -fsS "$BASE/admin/person/log" \
+  -H "token: $ADMIN_JWT" -H 'Content-Type: application/json' \
+  -d '{"action":"clear","day":30}'
+```
+
+成功时 `code` 为 200，`data.deleted` 为实际删除条数，没有过期记录时为 0。清理每批最多删除 10,000 条。若中途失败，已完成的批次不会回滚，`code` 为 500，`data.deleted` 仍会返回已删除条数。清理结果会写入操作日志。
+
 ### 配置增删改查
 
 | 路径 | 请求体要点 |

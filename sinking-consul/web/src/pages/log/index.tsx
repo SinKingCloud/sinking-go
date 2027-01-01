@@ -1,7 +1,7 @@
-import React, {useMemo} from "react";
-import {Tooltip, Typography} from "antd";
-import {Body, PageTable} from "sinking-antd";
-import type {PageTableProps} from "sinking-antd";
+import React, {useMemo, useRef, useState} from "react";
+import {App, Form, Grid, InputNumber, Tooltip, Typography} from "antd";
+import {Body, PageTable, ProModal, Title} from "sinking-antd";
+import type {PageTableProps, PageTableRef, ProModalRef} from "sinking-antd";
 import {getParams} from "@/utils/page";
 import {useEnum} from "@/utils/enum";
 import {getLog} from "@/service/admin/person";
@@ -20,6 +20,12 @@ const emptyEnum = {};
 
 export default (): React.ReactNode => {
     const {styles} = useStyles();
+    const {message} = App.useApp();
+    const screens = Grid.useBreakpoint();
+    const tableRef = useRef<PageTableRef<LogRecord> | null>(null);
+    const clearRef = useRef<ProModalRef | null>(null);
+    const [form] = Form.useForm<{day: number}>();
+    const [submitting, setSubmitting] = useState(false);
     const [enumData, enumLoading]: any = useEnum("log");
     const typeData: Record<string, string> = enumData?.type || emptyEnum;
 
@@ -84,9 +90,30 @@ export default (): React.ReactNode => {
         },
     ], [typeData]);
 
+    const submit = async (values: {day: number}) => {
+        if (submitting) return;
+        setSubmitting(true);
+        try {
+            const response = await getLog({body: {action: "clear", day: values.day}});
+            if (response?.code !== 200) {
+                if (response?.data?.deleted > 0) tableRef.current?.reload();
+                message.error(response?.message || "清理失败");
+                return;
+            }
+            clearRef.current?.hide();
+            tableRef.current?.reload();
+            message.success(response?.message || "清理成功");
+        } catch {
+            message.error("清理失败");
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     return (
         <Body loading={enumLoading}>
             <PageTable<LogRecord>
+                ref={tableRef}
                 ariaLabel="操作日志"
                 className={styles.logTable}
                 columns={columns}
@@ -100,7 +127,11 @@ export default (): React.ReactNode => {
                 }}
                 defaultPageSize={10}
                 paginationAffix={{offsetBottom: 15}}
-                hero={{eyebrow: "OPERATION AUDIT", title: "操作日志"}}
+                hero={{
+                    eyebrow: "OPERATION AUDIT",
+                    title: "操作日志",
+                    action: {label: "清理日志", onClick: () => clearRef.current?.show()},
+                }}
                 search={{
                     placeholder: "搜索日志",
                     ariaLabel: "搜索操作日志",
@@ -126,6 +157,43 @@ export default (): React.ReactNode => {
                 ]}
                 toolbar={{refresh: {ariaLabel: "刷新操作日志列表"}}}
             />
+            <ProModal
+                ref={clearRef}
+                title={<Title>清理日志</Title>}
+                width={320}
+                onOk={form.submit}
+                afterClose={() => form.resetFields()}
+                modalProps={{
+                    confirmLoading: submitting,
+                    okText: "清理",
+                    okButtonProps: {danger: true},
+                    cancelText: "取消",
+                    cancelButtonProps: {disabled: submitting},
+                    closable: !submitting,
+                    keyboard: !submitting,
+                    mask: {closable: !submitting},
+                    style: {top: screens.md ? 100 : 24, paddingBottom: screens.md ? 100 : 24, maxWidth: "calc(100vw - 24px)"},
+                }}
+            >
+                <Form form={form} layout="vertical" initialValues={{day: 30}} onFinish={submit}>
+                    <Form.Item
+                        name="day"
+                        label="保留天数"
+                        extra="将永久删除超过保留天数的所有操作日志，当前筛选条件不影响清理范围。"
+                        rules={[{required: true, type: "integer", min: 1, message: "请输入正整数天数"}]}
+                    >
+                        <InputNumber<number | string>
+                            variant="filled"
+                            min={1}
+                            precision={0}
+                            parser={value => value && /^[1-9]\d*$/.test(value) ? value : ""}
+                            disabled={submitting}
+                            style={{width: "100%"}}
+                            placeholder="请输入保留天数"
+                        />
+                    </Form.Item>
+                </Form>
+            </ProModal>
         </Body>
     );
 };
