@@ -9,7 +9,6 @@ import {createStyles} from "antd-style";
 import Settings from "@/../config/defaultSettings";
 import {logout} from "@/service/auth/login";
 import request from "@/utils/request";
-import Title from "../title";
 import Logo from "@/components/logo";
 import {useSKLayoutStyles} from "./style";
 
@@ -348,33 +347,30 @@ const SKLayout = () => {
         return temp;
     }, [routeName, allMenu, menu]);
     return (
-        <>
-            <Title/>
-            <Layout loading={!user?.web}
-                    pathname={location?.pathname}
-                    matchedRoutes={match || []}
-                    onNavigate={onNavigate}
-                    breadCrumbItems={breadCrumbItems}
-                    hideBreadCrumb={currentRoute?.hideBreadCrumb}
-                    waterMark={waterMark}
-                    menus={menu}
-                    layout={isTopLayout ? "horizontal" : "inline"}
-                    flowLayout={isTopLayout}
-                    menuTheme={web?.info?.ui?.theme == "dark" ? "dark" : "light"}
-                    footer={footer}
-                    headerHidden={false}
-                    headerFixed={true}
-                    headerRight={headerRight}
-                    menuCollapsedWidth={60}
-                    menuUnCollapsedWidth={210}
-                    collapsedLogo={() => <Logo src={siteLogo} alt={name} color={color}/>}
-                    unCollapsedLogo={() => <div className={cx(styles.unCollapsed, isTopLayout && styles.horizontalLogo)}>
-                        <Logo src={siteLogo} color={color}/>
-                        <span className={styles.brandName} style={{color}} title={name}>{name}</span>
-                    </div>}>
-                <Outlet/>
-            </Layout>
-        </>
+        <Layout loading={!user?.web}
+                pathname={location?.pathname}
+                matchedRoutes={match || []}
+                onNavigate={onNavigate}
+                breadCrumbItems={breadCrumbItems}
+                hideBreadCrumb={currentRoute?.hideBreadCrumb}
+                waterMark={waterMark}
+                menus={menu}
+                layout={isTopLayout ? "horizontal" : "inline"}
+                flowLayout={isTopLayout}
+                menuTheme={web?.info?.ui?.theme == "dark" ? "dark" : "light"}
+                footer={footer}
+                headerHidden={false}
+                headerFixed={true}
+                headerRight={headerRight}
+                menuCollapsedWidth={60}
+                menuUnCollapsedWidth={210}
+                collapsedLogo={() => <Logo src={siteLogo} alt={name} color={color}/>}
+                unCollapsedLogo={() => <div className={cx(styles.unCollapsed, isTopLayout && styles.horizontalLogo)}>
+                    <Logo src={siteLogo} color={color}/>
+                    <span className={styles.brandName} style={{color}} title={name}>{name}</span>
+                </div>}>
+            <Outlet/>
+        </Layout>
     );
 }
 export default SKLayout;

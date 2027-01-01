@@ -1,10 +1,9 @@
 import React, {useEffect, useLayoutEffect} from "react";
-import {history, useLocation, useModel} from "umi";
+import {history, useLocation, useModel, useSelectedRoutes} from "umi";
 import {ConfigProvider, Spin} from "antd";
 import {getCurrentPath, historyPush} from "@/utils/route";
 import {adminPath, userPath} from "../../config/routes";
 import {Admin, Index, User} from "@/layouts/components";
-import Title from "./components/title";
 import {getHeaders} from "@/utils/auth";
 import request from "@/utils/request";
 import defaultSettings from "../../config/defaultSettings";
@@ -54,9 +53,17 @@ const ProLayout = () => {
     const theme = useTheme();
     const web = useModel("web");
     const location = useLocation();
+    const routes = useSelectedRoutes();
+    const currentRoute = routes?.at(-1)?.route as API.Route;
     const systemPath = getCurrentPath(location?.pathname)?.substring(1);
     const isLoginPage = location?.pathname?.startsWith("/" + systemPath + "/login");
     const ui = systemPath == adminPath ? web?.info?.ui?.admin : web?.info?.ui?.user;
+    const siteTitle = web?.info?.title || defaultSettings.title;
+    const title = currentRoute?.title ? `${currentRoute.title} - ${siteTitle}` : siteTitle;
+
+    useLayoutEffect(() => {
+        document.title = title;
+    }, [title]);
 
     // 初始化 iconfont 地址
     useEffect(() => {
@@ -98,7 +105,6 @@ export default () => {
     return (
         <ConfigProvider locale={zhCN}>
             <Theme>
-                <Title/>
                 <ProLayout/>
             </Theme>
         </ConfigProvider>

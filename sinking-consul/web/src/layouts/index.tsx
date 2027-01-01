@@ -1,11 +1,9 @@
 import React, {useEffect, useLayoutEffect} from "react";
-import {Outlet, useSelectedRoutes} from "umi";
+import {Outlet, useModel, useSelectedRoutes} from "umi";
 import type {API} from "@/../typings";
 import {App, ConfigProvider, Spin} from "antd";
 import {historyPush} from "@/utils/route";
-import {Layout} from "@/layouts/components";
-import {useModel} from "umi";
-import Title from "./components/title";
+import Layout from "./components/layout";
 import {deleteHeader, getHeaders} from "@/utils/auth";
 import request from "@/utils/request";
 import defaultSettings from "../../config/defaultSettings";
@@ -51,6 +49,12 @@ const ProLayout = () => {
 
     const currentRoute = routes?.at(-1)?.route as API.Route;
     const isPublic = currentRoute?.auth === false;
+    const siteTitle = web?.info?.title || defaultSettings.title;
+    const title = currentRoute?.title ? `${currentRoute.title} - ${siteTitle}` : siteTitle;
+
+    useLayoutEffect(() => {
+        document.title = title;
+    }, [title]);
 
     // 初始化 iconfont 地址
     useEffect(() => {
@@ -84,12 +88,9 @@ const ProLayout = () => {
         return <Spin spinning={true} size="large" className={load}/>;
     }
     if (isPublic) {
-        return <>
-            <Title/>
-            <App>
-                <Outlet/>
-            </App>
-        </>;
+        return <App>
+            <Outlet/>
+        </App>;
     }
     if (!user?.web) return <Spin spinning size="large" className={load}/>;
     return <Layout/>;
