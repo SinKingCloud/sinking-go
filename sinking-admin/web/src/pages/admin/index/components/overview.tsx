@@ -680,8 +680,8 @@ export default (): React.ReactNode => {
                         </div>
                         <div className="stack-item">
                             <span>
-                                <span className="stack-name">MySQL / Redis</span>
-                                <span className="stack-desc">数据存储、缓存与消息队列</span>
+                                <span className="stack-name">MySQL / PostgreSQL</span>
+                                <span className="stack-desc">Redis 缓存，Redis 或 NATS 队列</span>
                             </span>
                             <Tag color="success" className="stack-tag">存储</Tag>
                         </div>

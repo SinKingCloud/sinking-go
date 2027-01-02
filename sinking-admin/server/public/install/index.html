@@ -146,7 +146,7 @@
         }
 
         h1, h2, p, ol { margin: 0; }
-        button, input { font: inherit; color: inherit; }
+        button, input, select { font: inherit; color: inherit; }
         button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         a { -webkit-tap-highlight-color: transparent; }
         button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
@@ -578,7 +578,7 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 16px;
         }
-        .grid + .grid, #slave + .grid, #slave { margin-top: 16px; }
+        .grid + .grid, #slave + .grid, #slave, #nats { margin-top: 16px; }
         .grid-host { grid-template-columns: minmax(0, 1fr) 124px; }
         .grid-full { grid-template-columns: minmax(0, 1fr); }
 
@@ -611,7 +611,7 @@
             line-height: 1.5;
         }
 
-        input {
+        input, select {
             display: block;
             width: 100%;
             height: 38px;
@@ -625,8 +625,8 @@
             transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
         }
         input::placeholder { color: var(--subtle); }
-        input:hover:not(:disabled) { background: var(--input-fill-hover); }
-        input:focus {
+        input:hover:not(:disabled), select:hover:not(:disabled) { background: var(--input-fill-hover); }
+        input:focus, select:focus {
             outline: none;
             background: var(--card);
             border-color: var(--accent);
@@ -637,13 +637,28 @@
             border-color: var(--error);
             box-shadow: 0 0 0 2px var(--error-bg);
         }
-        input:disabled {
+        input:disabled, select:disabled {
             background: var(--input-disabled);
             cursor: not-allowed;
         }
         input[type="number"] { -moz-appearance: textfield; }
         input[type="number"]::-webkit-inner-spin-button,
         input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+        select { appearance: none; cursor: pointer; padding-right: 34px; }
+        .select-wrap { display: block; position: relative; }
+        .select-wrap::after {
+            content: "";
+            position: absolute;
+            right: 15px;
+            top: calc(50% - 5px);
+            width: 8px;
+            height: 8px;
+            border: solid var(--subtle);
+            border-width: 0 1.5px 1.5px 0;
+            transform: rotate(45deg);
+            pointer-events: none;
+        }
 
         .secret-wrap { position: relative; }
         .secret-wrap input { padding-right: 36px; }
@@ -689,7 +704,7 @@
         }
         .review-row:first-child { border-top: 0; }
         .review-k {
-            width: 54px;
+            width: 76px;
             flex: none;
             color: var(--muted);
             font-weight: 500;
@@ -1002,7 +1017,7 @@
             font-size: 12px;
         }
         .error-ctx-k {
-            width: 46px;
+            width: 76px;
             flex: none;
             color: var(--muted);
             font-weight: 500;
@@ -1117,9 +1132,9 @@
             .pane-head { margin-bottom: 16px; }
             .pane-head h2 { font-size: 16.5px; }
             .grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
-            .grid + .grid, #slave + .grid, #slave { margin-top: 13px; }
+            .grid + .grid, #slave + .grid, #slave, #nats { margin-top: 13px; }
             .grid-host { grid-template-columns: minmax(0, 1fr) 92px; }
-            input { height: 42px; font-size: 16px; }
+            input, select { height: 42px; font-size: 16px; }
             .actions { gap: 10px; }
             .status { font-size: 12px; }
             .btn-primary, .btn-default { height: 40px; }
@@ -1174,7 +1189,7 @@
                     </svg>
                     <h1 id="hero-title">Sinking-Admin 系统安装</h1>
                 </div>
-                <p class="hero-sub" id="hero-sub">按步骤完成数据库、缓存队列与管理员配置，初始化后即刻启用服务。</p>
+                <p class="hero-sub" id="hero-sub">按步骤配置数据库、缓存、消息队列和管理员账号，初始化后即刻启用服务。</p>
             </div>
 
             <div class="hero-visual" aria-hidden="true">
@@ -1215,7 +1230,7 @@
                             </span>
                             <span class="menu-text">
                                 <span class="menu-title">数据库配置</span>
-                                <span class="menu-sub">MySQL 主从与库名</span>
+                                <span class="menu-sub">MySQL / PostgreSQL</span>
                             </span>
                         </button>
                     </li>
@@ -1227,7 +1242,7 @@
                             </span>
                             <span class="menu-text">
                                 <span class="menu-title">缓存与队列</span>
-                                <span class="menu-sub">Redis 连接参数</span>
+                                <span class="menu-sub">Redis 缓存与消息队列</span>
                             </span>
                         </button>
                     </li>
@@ -1261,8 +1276,9 @@
                 <div class="mini-manifest" aria-label="当前配置摘要">
                     <div class="mini-title">当前配置</div>
                     <div class="mini-rows">
-                        <div class="mini-row"><span class="mini-k">MySQL</span><span class="mini-v" data-bind="mysql_short">127.0.0.1:3306</span></div>
+                        <div class="mini-row"><span class="mini-k" data-bind="database_driver">MySQL</span><span class="mini-v" data-bind="db_short">127.0.0.1:3306</span></div>
                         <div class="mini-row"><span class="mini-k">Redis</span><span class="mini-v" data-bind="redis_short">127.0.0.1:6379</span></div>
+                        <div class="mini-row"><span class="mini-k">消息队列</span><span class="mini-v" data-bind="queue_short">Redis</span></div>
                         <div class="mini-row"><span class="mini-k">管理员</span><span class="mini-v" data-bind="admin_short">admin</span></div>
                     </div>
                 </div>
@@ -1271,7 +1287,7 @@
             <main class="right-pane">
                 <form id="install" method="post" action="/install" autocomplete="off">
                     <fieldset id="fields">
-                        <!-- Step 1: MySQL -->
+                        <!-- Step 1: Database -->
                         <section class="pane" data-pane="0">
                             <div class="pane-head">
                                 <div class="pane-title-row">
@@ -1281,60 +1297,69 @@
                                         <span id="toggle-text">配置从库</span>
                                     </button>
                                 </div>
-                                <p>填写 MySQL 连接信息，点击下一步检查主库和已配置的从库。</p>
+                                <p>填写数据库连接信息，点击下一步检查主库和已配置的从库。</p>
+                            </div>
+
+                            <div class="grid">
+                                <label class="field">
+                                    <span class="field-label"><span class="req">数据库类型</span></span>
+                                    <span class="select-wrap">
+                                        <select name="database_driver" required>
+                                            <option value="mysql">MySQL</option>
+                                            <option value="postgres">PostgreSQL</option>
+                                        </select>
+                                    </span>
+                                </label>
+                                <label class="field">
+                                    <span class="field-label"><span class="req">数据库名</span></span>
+                                    <input name="db_name" value="sinking_admin" maxlength="64" data-trim required>
+                                </label>
                             </div>
 
                             <div class="grid grid-host">
                                 <label class="field">
                                     <span class="field-label"><span class="req">主库地址</span></span>
-                                    <input name="mysql_master" value="127.0.0.1" placeholder="多个地址用英文逗号分隔" data-trim required>
+                                    <input name="db_master" value="127.0.0.1" placeholder="多个地址用英文逗号分隔" data-trim required>
                                 </label>
                                 <label class="field">
                                     <span class="field-label"><span class="req">端口</span></span>
-                                    <input name="mysql_port" type="number" min="1" max="65535" value="3306" required>
+                                    <input name="db_port" type="number" min="1" max="65535" value="3306" required>
                                 </label>
                             </div>
 
                             <label class="field" id="slave" hidden>
                                 <span class="field-label"><span>从库地址</span><span class="opt">选填 · 读写分离</span></span>
-                                <input name="mysql_slave" placeholder="多个地址用英文逗号分隔，与主库共用端口和账号" data-trim>
+                                <input name="db_slave" placeholder="多个地址用英文逗号分隔，与主库共用端口和账号" data-trim>
                             </label>
 
                             <div class="grid">
                                 <label class="field">
-                                    <span class="field-label"><span class="req">数据库名</span></span>
-                                    <input name="mysql_name" value="sinking_admin" maxlength="64" data-trim required>
-                                </label>
-                                <label class="field">
                                     <span class="field-label"><span class="req">用户名</span></span>
-                                    <input name="mysql_user" value="root" data-trim required>
+                                    <input name="db_user" value="root" data-trim required>
                                 </label>
-                            </div>
-
-                            <div class="grid grid-full">
                                 <label class="field">
                                     <span class="field-label"><span>数据库密码</span><span class="opt">无密码可留空</span></span>
                                     <div class="secret-wrap">
-                                        <input name="mysql_pwd" type="password" autocomplete="new-password" placeholder="请输入数据库密码">
+                                        <input name="db_pwd" type="password" autocomplete="new-password" placeholder="请输入数据库密码">
                                         <button type="button" class="eye-btn" data-toggle-secret data-secret-label="密码" aria-label="显示密码" aria-pressed="false"></button>
                                     </div>
                                 </label>
                             </div>
                         </section>
 
-                        <!-- Step 2: Redis -->
+                        <!-- Step 2: Cache & Queue -->
                         <section class="pane" data-pane="1" hidden>
                             <div class="pane-head">
                                 <div class="pane-title-row">
                                     <h2>缓存与队列</h2>
                                 </div>
-                                <p>填写 Redis 服务连接信息，用于会话缓存与异步队列。</p>
+                                <p>缓存使用 Redis。消息队列可共用此 Redis，也可单独连接 NATS。</p>
                             </div>
 
                             <div class="grid grid-host">
                                 <label class="field">
                                     <span class="field-label"><span class="req">Redis 地址</span></span>
-                                    <input name="redis_host" value="127.0.0.1" data-trim required>
+                                    <input name="redis_host" value="127.0.0.1" placeholder="IP 地址或域名" data-trim required>
                                 </label>
                                 <label class="field">
                                     <span class="field-label"><span class="req">端口</span></span>
@@ -1355,6 +1380,45 @@
                                     </div>
                                 </label>
                             </div>
+
+                            <div class="grid grid-full">
+                                <label class="field">
+                                    <span class="field-label"><span class="req">消息队列</span></span>
+                                    <span class="select-wrap">
+                                        <select name="queue_driver" aria-controls="nats" required>
+                                            <option value="redis">Redis</option>
+                                            <option value="nats">NATS JetStream</option>
+                                        </select>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <fieldset id="nats" hidden disabled>
+                                <div class="grid grid-host">
+                                    <label class="field">
+                                        <span class="field-label"><span class="req">NATS 地址</span></span>
+                                        <input name="nats_host" value="127.0.0.1" placeholder="多个地址用英文逗号分隔" data-trim required>
+                                    </label>
+                                    <label class="field">
+                                        <span class="field-label"><span class="req">端口</span></span>
+                                        <input name="nats_port" type="number" min="1" max="65535" value="4222" required>
+                                    </label>
+                                </div>
+                                <div class="grid">
+                                    <label class="field">
+                                        <span class="field-label"><span>NATS 用户名</span><span class="opt">选填</span></span>
+                                        <input name="nats_user" placeholder="使用令牌时留空" data-trim>
+                                    </label>
+                                    <label class="field">
+                                        <span class="field-label"><span>NATS 密码或令牌</span><span class="opt">选填</span></span>
+                                        <div class="secret-wrap">
+                                            <input name="nats_pwd" type="password" autocomplete="new-password" placeholder="未设置认证时留空">
+                                            <button type="button" class="eye-btn" data-toggle-secret data-secret-label="密码或令牌" aria-label="显示密码或令牌" aria-pressed="false"></button>
+                                        </div>
+                                    </label>
+                                </div>
+                                <p class="field-help">请在 NATS 服务端启用 JetStream。多个地址用英文逗号分隔。</p>
+                            </fieldset>
                         </section>
 
                         <!-- Step 3: Super Admin & Confirm -->
@@ -1384,13 +1448,18 @@
 
                             <div class="review-table" aria-label="参数核对">
                                 <div class="review-row">
-                                    <span class="review-k">MySQL</span>
-                                    <span class="review-v" data-bind="mysql_full">root@127.0.0.1:3306 / sinking_admin</span>
+                                    <span class="review-k" data-bind="database_driver">MySQL</span>
+                                    <span class="review-v" data-bind="db_full">root@127.0.0.1:3306 / sinking_admin</span>
                                     <button type="button" class="link-edit" data-jump="0">修改</button>
                                 </div>
                                 <div class="review-row">
                                     <span class="review-k">Redis</span>
                                     <span class="review-v" data-bind="redis_full">127.0.0.1:6379 · DB 0</span>
+                                    <button type="button" class="link-edit" data-jump="1">修改</button>
+                                </div>
+                                <div class="review-row">
+                                    <span class="review-k">消息队列</span>
+                                    <span class="review-v" data-bind="queue_full"></span>
                                     <button type="button" class="link-edit" data-jump="1">修改</button>
                                 </div>
                             </div>
@@ -1423,7 +1492,7 @@
                         <span class="result-spinner"></span>
                     </div>
                     <h2 class="result-title" id="installing-heading">正在初始化系统</h2>
-                    <p class="result-sub">正在校验数据库与缓存连接、初始化数据表并写入配置，请勿关闭页面…</p>
+                    <p class="result-sub">正在检查数据库、缓存和队列连接，初始化数据表并写入配置，请勿关闭页面…</p>
                 </section>
 
                 <!-- Step 4b: Success -->
@@ -1475,12 +1544,16 @@
                         </div>
                         <div class="error-context">
                             <div class="error-ctx-row">
-                                <span class="error-ctx-k">MySQL</span>
-                                <span class="error-ctx-v" data-bind="mysql_full"></span>
+                                <span class="error-ctx-k" data-bind="database_driver">MySQL</span>
+                                <span class="error-ctx-v" data-bind="db_full"></span>
                             </div>
                             <div class="error-ctx-row">
                                 <span class="error-ctx-k">Redis</span>
                                 <span class="error-ctx-v" data-bind="redis_full"></span>
+                            </div>
+                            <div class="error-ctx-row">
+                                <span class="error-ctx-k">消息队列</span>
+                                <span class="error-ctx-v" data-bind="queue_full"></span>
                             </div>
                         </div>
                     </div>
@@ -1498,7 +1571,9 @@
 <script>
     (function () {
         const form = document.getElementById('install');
+        const inputs = form.elements;
         const fields = document.getElementById('fields');
+        const nats = document.getElementById('nats');
         const stepper = document.getElementById('stepper');
         const stepItems = Array.from(document.querySelectorAll('.menu-item'));
         const panes = Array.from(document.querySelectorAll('.pane'));
@@ -1525,7 +1600,7 @@
         const failFixBtn = document.getElementById('fail-fix');
         const failRetryBtn = document.getElementById('fail-retry');
 
-        const defaultHeroSub = '按步骤完成数据库、缓存队列与管理员配置，初始化后即刻启用服务。';
+        const defaultHeroSub = heroSub.textContent;
         const totalConfigSteps = panes.length;
         let currentStep = 0;
         let maxVisited = 0;
@@ -1611,6 +1686,15 @@
         }
         toggleBtn.addEventListener('click', () => showSlave(slaveField.hidden, true));
 
+        inputs.database_driver.addEventListener('change', () => {
+            const postgres = inputs.database_driver.value === 'postgres';
+            inputs.db_name.maxLength = postgres ? 63 : 64;
+            inputs.db_port.value = postgres ? '5432' : '3306';
+            inputs.db_user.value = postgres ? 'postgres' : 'root';
+            inputs.db_pwd.value = '';
+            if (inputs.db_pwd.type === 'text') inputs.db_pwd.nextElementSibling.click();
+        });
+
         function setError(message, jumpStep, jumpLabel) {
             if (message) {
                 alertText.textContent = message;
@@ -1644,30 +1728,37 @@
         }
 
         function updateSummary() {
-            const master = form.elements.mysql_master.value.trim() || '-';
-            const hostFirst = master.split(',')[0].trim() || '-';
-            const slave = form.elements.mysql_slave.value.trim();
-            const port = form.elements.mysql_port.value || '3306';
-            const dbName = form.elements.mysql_name.value.trim() || '-';
-            const user = form.elements.mysql_user.value.trim() || '-';
-            const rHost = form.elements.redis_host.value.trim() || '-';
-            const rPort = form.elements.redis_port.value || '6379';
-            const rDb = form.elements.redis_db.value === '' ? '0' : form.elements.redis_db.value;
-            const account = form.elements.account.value.trim() || 'admin';
+            function address(host, port) {
+                const first = host.value.split(',')[0].trim().replace(/^.*@/, '');
+                if (!first || !port.value) return '未填写';
+                if (host === inputs.nats_host && /^(?:[^:]+|\[[^\]]+\]):\d+$/.test(first)) return first;
+                return (first.includes(':') && !first.startsWith('[') ? '[' + first + ']' : first) + ':' + port.value;
+            }
 
-            setBind('mysql_short', hostFirst + ':' + port);
-            setBind('redis_short', rHost + ':' + rPort);
-            setBind('admin_short', account);
-            setBind('mysql_full', user + '@' + hostFirst + ':' + port + ' / ' + dbName + (slave ? ' (+从库)' : ''));
-            setBind('redis_full', rHost + ':' + rPort + ' · DB ' + rDb + (form.elements.redis_pwd.value ? ' · 已设密码' : ''));
+            const db = address(inputs.db_master, inputs.db_port);
+            const user = inputs.db_user.value.trim() || '-';
+            const dbName = inputs.db_name.value.trim() || '-';
+            const redis = address(inputs.redis_host, inputs.redis_port);
+            const queue = inputs.queue_driver.selectedOptions[0].text;
+            nats.hidden = nats.disabled = inputs.queue_driver.value !== 'nats';
+
+            setBind('database_driver', inputs.database_driver.selectedOptions[0].text);
+            setBind('db_short', db);
+            setBind('db_full', user + '@' + db + ' / ' + dbName + (inputs.db_slave.value.trim() ? ' (+从库)' : ''));
+            setBind('redis_short', redis);
+            setBind('redis_full', redis + ' · DB ' + inputs.redis_db.value + (inputs.redis_pwd.value ? ' · 已设密码' : ''));
+            setBind('queue_short', queue);
+            setBind('queue_full', queue + ' · ' + (nats.hidden ? '共用缓存连接' : address(inputs.nats_host, inputs.nats_port)));
+            setBind('admin_short', inputs.account.value.trim() || 'admin');
         }
 
         form.addEventListener('input', event => {
-            if (event.target instanceof HTMLInputElement) {
-                event.target.classList.remove('is-invalid');
-                setError('');
-            }
+            event.target.classList.remove('is-invalid');
+            setError('');
             if (!installed) updateSummary();
+        });
+        form.addEventListener('change', event => {
+            if (event.target.tagName === 'SELECT') updateSummary();
         });
 
         /* Step validation */
@@ -1824,12 +1915,14 @@
             }
         });
 
-        async function request(path, mysqlOnly = false) {
-            const data = mysqlOnly ? {mysql_only: true} : {};
-            const source = mysqlOnly ? panes[0] : fields;
-            for (const input of source.querySelectorAll('input')) {
-                if (path === '/test' && !/^(mysql|redis)_/.test(input.name)) continue;
-                data[input.name] = input.type === 'number' ? Number(input.value)
+        async function request(path, databaseOnly = false) {
+            const data = databaseOnly ? {database_only: true} : {};
+            const source = databaseOnly ? panes[0] : fields;
+            for (const input of source.querySelectorAll('input, select')) {
+                if (input.closest('fieldset[hidden]')) continue;
+                if (path === '/test' && panes[2].contains(input)) continue;
+                const name = input.name.replace(/^db_/, inputs.database_driver.value + '_');
+                data[name] = input.type === 'number' ? Number(input.value)
                     : input.hasAttribute('data-trim') ? input.value.trim() : input.value;
             }
             const response = await fetch(path, {
@@ -1885,13 +1978,13 @@
 
         function detectErrorStep(message) {
             if (!message) return null;
-            if (/MySQL|数据库|主从|建库|建表/i.test(message)) {
+            if (/MySQL|Postgres|database_driver|数据库|主从|建库|建表/i.test(message)) {
                 return 0;
             }
-            if (/Redis|缓存/i.test(message)) {
+            if (/Redis|NATS|JetStream|queue_driver|缓存|队列/i.test(message)) {
                 return 1;
             }
-            if (/管理员|账号|密码/i.test(message) && !/MySQL|Redis/i.test(message)) {
+            if (/管理员|账号|密码/i.test(message)) {
                 return 2;
             }
             return null;

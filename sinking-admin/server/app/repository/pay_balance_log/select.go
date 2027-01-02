@@ -3,6 +3,8 @@ package pay_balance_log
 import (
 	"server/app/model"
 	"server/app/util/page"
+
+	"gorm.io/gorm/clause"
 )
 
 // Select 查询数据
@@ -22,7 +24,7 @@ func (r *Repository) Select(where *SelectBalanceLog, queryPage *page.Query) (*pa
 			query = query.Where("create_time <= ?", *where.CreateTimeEnd)
 		}
 		if where.Describe != nil {
-			query = query.Where("`describe` LIKE ?", "%"+*where.Describe+"%")
+			query = query.Where(clause.Like{Column: "describe", Value: "%" + *where.Describe + "%"})
 		}
 	}
 	return r.Repository.SelectPage(query, queryPage)

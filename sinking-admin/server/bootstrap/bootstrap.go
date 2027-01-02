@@ -12,7 +12,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 )
 
-// Load MySQL 主库和 Redis 地址都已配置时才连接业务服务。
+// Load 数据库主库和 Redis 地址都已配置时才连接业务服务。
 func Load() (installed bool, err error) {
 	LoadLog()
 	if err := mysql.SetLogger(global.App.Log); err != nil {
@@ -21,7 +21,16 @@ func Load() (installed bool, err error) {
 	if err := LoadConf(); err != nil {
 		return false, err
 	}
-	if strings.TrimSpace(global.App.GetConfig(constant.MysqlMaster)) == "" ||
+	var master string
+	switch global.App.GetConfig(constant.DatabaseDriver, constant.DriverMysql) {
+	case constant.DriverMysql:
+		master = constant.MysqlMaster
+	case constant.DriverPostgres:
+		master = constant.PostgresMaster
+	default:
+		return false, errors.New("不支持的数据库驱动，请使用 mysql 或 postgres")
+	}
+	if strings.TrimSpace(global.App.GetConfig(master)) == "" ||
 		strings.TrimSpace(global.App.GetConfig(constant.RedisHost)) == "" {
 		return false, nil
 	}
@@ -34,7 +43,11 @@ func Load() (installed bool, err error) {
 // Start 正常启动和首次安装共用同一套启动顺序。
 func Start(stop <-chan struct{}) error {
 	global.App.Log.Println("Redis初始化成功")
-	global.App.Log.Println("MySQL初始化成功")
+	if global.App.Database.Db.Name() == constant.DriverPostgres {
+		global.App.Log.Println("PostgreSQL初始化成功")
+	} else {
+		global.App.Log.Println("MySQL初始化成功")
+	}
 	if err := queue.Init(); err != nil {
 		return err
 	}

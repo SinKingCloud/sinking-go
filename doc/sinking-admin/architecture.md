@@ -4,7 +4,7 @@
 
 ## 从任务列表看一次请求
 
-假设管理端要查看第一页任务。浏览器发送 `POST /admin/cron/list`，请求最终会走到 MySQL 的 `cloud_tasks` 表。
+假设管理端要查看第一页任务。浏览器发送 `POST /admin/cron/list`，请求最终会走到所选数据库的 `cloud_tasks` 表。
 
 ```text
 浏览器
@@ -20,14 +20,14 @@
 
 ## 目录分工
 
-- [应用入口](../../sinking-admin/server/app/app.go) 加载配置并创建 HTTP 服务。`mysql.master` 和 `redis.host` 都已配置时，程序连接 MySQL 和 Redis，绑定端口后调用 [`bootstrap.Start`](../../sinking-admin/server/bootstrap/bootstrap.go)，依次执行 `queue.Init()`、`service.Init()` 和 `service.Start(stop)`。
-- 任一地址缺失时，只开放[安装路由](../../sinking-admin/server/app/http/route/install.go)。[安装控制器的 Install](../../sinking-admin/server/app/http/controller/install/install.go) 先将配置写入同目录的临时文件，再连接 Redis 和 MySQL，初始化缺失的表。在同一事务内查询超级管理员，仅在账号不存在时创建。随后调用 `bootstrap.Start` 启动业务，再用临时文件替换正式配置。启动或替换失败时会回滚新建的管理员。事务提交成功后，`onSuccess()` 通知 HTTP 服务在原端口切换到业务路由。
-- [HTTP 服务](../../sinking-admin/server/app/http/http.go) 使用标准库 `http.Server` 接管 Sinking-Web，负责监听、就绪通知和优雅停机。停机时先等待 HTTP 请求结束，应用再关闭业务服务、MySQL 和 Redis。
+- [应用入口](../../sinking-admin/server/app/app.go) 加载配置并创建 HTTP 服务。程序根据 `database.driver` 检查 `mysql.master` 或 `postgres.master`。主库地址和 `redis.host` 都已配置时，先连接 Redis 和数据库，绑定端口后调用 [`bootstrap.Start`](../../sinking-admin/server/bootstrap/bootstrap.go)，依次执行 `queue.Init()`、`service.Init()` 和 `service.Start(stop)`。
+- 任一地址缺失时，只开放[安装路由](../../sinking-admin/server/app/http/route/install.go)。[安装控制器](../../sinking-admin/server/app/http/controller/install/install.go)在选择 NATS 时先检查 JetStream，再将配置写入同目录的临时文件，加载 Redis 和数据库并初始化缺失的表。超级管理员和默认菜单在同一事务内初始化。随后调用 `bootstrap.Start` 启动业务，用临时文件替换正式配置。启动或替换失败时会回滚新建的管理员和菜单。事务提交成功后，`onSuccess()` 通知 HTTP 服务在原端口切换到业务路由。
+- [HTTP 服务](../../sinking-admin/server/app/http/http.go) 使用标准库 `http.Server` 接管 Sinking-Web，负责监听、就绪通知和优雅停机。停机时先等待 HTTP 请求结束，应用再关闭业务服务、队列、数据库和 Redis 连接。
 - [app/http/route](../../sinking-admin/server/app/http/route/app.go) 注册各模块路由。个人资料与账户安全使用同一组控制器，登录中间件按入口选择前台或后台账号。
 - [app/service](../../sinking-admin/server/app/service/service.go) 按业务职责组织。同一业务流程涉及的多表操作共享事务和锁。分配角色时，`service.Admin.AssignRole` 先锁定管理员，从主库确认账号存在，再由 `service.Rbac.AssignRoleToUser` 锁定相关角色，在事务中更新角色关联。后台中间件通过 `service.Rbac.CheckUserHasPermission` 校验接口访问权限。
 - [app/repository](../../sinking-admin/server/app/repository) 按表划分，26 张表对应 26 个仓储和 26 个[模型](../../sinking-admin/server/app/model)。例如 `config`、`admin_config` 和 `user_config` 分别读写系统、管理员和前台用户配置，三个仓储都注入 Config。
-- [bootstrap](../../sinking-admin/server/bootstrap) 加载本地配置，初始化日志，管理 MySQL 和 Redis 连接。
-- [app/queue](../../sinking-admin/server/app/queue) 定义业务消息，[app/util/queue](../../sinking-admin/server/app/util/queue) 封装 Redis Streams 与发布订阅。
+- [bootstrap](../../sinking-admin/server/bootstrap) 加载本地配置，初始化日志，管理数据库和 Redis 连接。MySQL 和 PostgreSQL 均支持[主从读写分离](util/database/README.md#读写分离)。
+- [app/queue](../../sinking-admin/server/app/queue) 定义业务消息，[app/util/queue](util/queue/README.md) 根据 `queue.driver` 选择驱动。Redis 使用 Streams 单播和 Pub/Sub 广播。NATS 的单播和广播都使用 JetStream。
 - [app/util 工具使用索引](util/README.md) 按场景列出工具包，包含调用示例、参数单位、错误处理和资源释放说明。
 
 | 服务 | 职责 |
@@ -48,7 +48,9 @@ Pay、User 和 Admin 在初始化时分别调用 `taskService.Register`，注册
 
 ## 数据表
 
-[建表脚本](../../sinking-admin/server/public/install/install.sql) 沿用 Panel 的命名习惯，统一使用 `cloud_` 前缀，按业务归属命名。例如 `cloud_rbac_roles` 保存角色定义，`cloud_rbac_user_roles` 保存管理员与角色的关联。仓储目录和模型文件使用去掉 `cloud_` 后的单数形式。
+[安装控制器](../../sinking-admin/server/app/http/controller/install/install.go) 使用 `db.Name()` 获取已连接的数据库驱动名，读取 `install/<驱动名>.sql`。自增主键、字段类型和索引分别使用 [MySQL](../../sinking-admin/server/public/install/mysql.sql) 和 [PostgreSQL](../../sinking-admin/server/public/install/postgres.sql) 的原生语法。
+
+表名沿用 Panel 的命名习惯，统一使用 `cloud_` 前缀，按业务归属命名。例如 `cloud_rbac_roles` 保存角色定义，`cloud_rbac_user_roles` 保存管理员与角色的关联。仓储目录和模型文件使用去掉 `cloud_` 后的单数形式。
 
 | 业务 | 表名 |
 | --- | --- |
@@ -70,7 +72,7 @@ Pay、User 和 Admin 在初始化时分别调用 `taskService.Register`，注册
 
 [首次网页安装](quickstart.md#首次网页安装)先创建缺失的表，再在同一事务中初始化超级管理员和默认菜单。已有超级管理员会保留。[安装控制器](../../sinking-admin/server/app/http/controller/install/install.go)仅在 `cloud_rbac_menus`、`cloud_rbac_menu_permissions` 和 `cloud_rbac_role_menus` 都为空时写入默认菜单和权限关联。直接启动业务服务时不执行安装脚本。
 
-[安装脚本](../../sinking-admin/server/public/install/install.sql)使用两条普通的 `INSERT INTO ... VALUES` 语句。手动导入时请在空库执行一次，重复导入会产生主键冲突。
+两份[安装脚本](#数据表)各有两条 `INSERT INTO ... VALUES` 语句，分别写入默认菜单和权限关联。调整默认菜单时，请同步更新 `mysql.sql` 和 `postgres.sql`。
 
 默认菜单沿用 Sinking-Cloud 的层级、排序和启用状态。一级目录使用 Ant Design 内置图标，子菜单的图标统一为 `•`。[前端配置](../../sinking-admin/web/config/defaultSettings.ts)中的 `iconfontUrl` 默认留空，需要扩展业务图标时可以填写脚本地址。目录按排序值从高到低显示，同级排序值相同时按 ID 从小到大显示。
 

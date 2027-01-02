@@ -16,7 +16,8 @@ cp -R web/dist/. server/public/dist/
 test -s server/public/dist/index.html
 ls server/public/dist/umi.*.js
 test -s server/public/install/index.html
-test -s server/public/install/install.sql
+test -s server/public/install/mysql.sql
+test -s server/public/install/postgres.sql
 ```
 
 [`yarn build`](../../sinking-admin/web/package.json) 生成 `web/dist`，随后执行 `cp` 将产物复制到 `server/public/dist`。Go 在[编译时](../../sinking-admin/server/public/public.go)分别嵌入该目录和 [server/public/install](../../sinking-admin/server/public/install/) 中的安装页与建表脚本。跳过前端构建或复制步骤时，安装页仍可使用，安装后的管理首页则是占位页。

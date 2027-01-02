@@ -6,15 +6,53 @@
 
 [System (2)](#system) · [Auth (6)](#auth) · [Admin (80)](#admin) · [User (20)](#user) · [Storage (3)](#storage) · [Pay (2)](#pay) · [Callback (2)](#callback) · [Socket (1)](#socket)
 
-启动时缺少 MySQL 主库地址 `mysql.master` 或 Redis 地址 `redis.host`，只开放以下三个 [`ANY` 安装路由](../../sinking-admin/server/app/http/route/install.go)。完成[网页安装](quickstart.md#首次网页安装)后，同一端口切换到业务路由。
+## 安装接口
+
+启动时缺少所选数据库的主库地址（`mysql.master` 或 `postgres.master`）或 Redis 地址 `redis.host`，只开放以下三个 [`ANY` 安装路由](../../sinking-admin/server/app/http/route/install.go)。完成[网页安装](quickstart.md#首次网页安装)后，同一端口切换到业务路由。
 
 | 路径 | 页面调用方式 | 用途与源码 |
 | --- | --- | --- |
 | `/` | GET | [显示安装页面](../../sinking-admin/server/app/http/controller/install/index.go)，表单自带默认值 |
-| `/test` | POST JSON | [测试 MySQL 和 Redis 连接](../../sinking-admin/server/app/http/controller/install/test.go)，不建库、不建表、不保存配置 |
+| `/test` | POST JSON | [测试所选服务的连接](../../sinking-admin/server/app/http/controller/install/test.go)，不建库、不建表、不保存配置，也不创建 JetStream 消息流 |
 | `/install` | POST JSON | [提交安装](../../sinking-admin/server/app/http/controller/install/install.go)，初始化数据库和管理员，保存配置并启用业务路由 |
 
-`/test` 和 `/install` 都使用业务接口的 [`ValidatorAll`](util/context/README.md#绑定与校验) 绑定查询参数、URL 编码表单和 JSON。安装页使用 POST JSON，密码请放在请求体中。数据库配置页点击「下一步」时，`/test` 接收 MySQL 连接字段和 `mysql_only: true`，只检查 MySQL。省略 `mysql_only` 时，`/test` 同时检查 MySQL 和 Redis。只有 `/install` 接收管理员账号 `account` 和初始密码 `password`。
+`/test` 和 `/install` 共用[连接参数](../../sinking-admin/server/app/http/controller/install/config.go)，通过 [`ValidatorAll`](util/context/README.md#绑定与校验) 绑定请求。安装页发送 POST JSON，密码和令牌放在请求体中。端口、Redis 库号使用整数。
+
+| 配置 | 发送的字段 |
+| --- | --- |
+| MySQL | `database_driver: "mysql"`，以及 `mysql_master`、`mysql_slave`、`mysql_port`、`mysql_user`、`mysql_pwd`、`mysql_name` |
+| PostgreSQL | `database_driver: "postgres"`，以及 `postgres_master`、`postgres_slave`、`postgres_port`、`postgres_user`、`postgres_pwd`、`postgres_name` |
+| Redis 缓存 | `redis_host`、`redis_port`、`redis_db`、`redis_pwd` |
+| Redis 队列 | `queue_driver: "redis"`，复用缓存连接 |
+| NATS 队列 | `queue_driver: "nats"`，以及 `nats_host`、`nats_port`、`nats_user`、`nats_pwd`。使用令牌时将 `nats_user` 留空，令牌放入 `nats_pwd` |
+
+第一步只发送所选数据库的字段和 `database_only: true`，逐个测试主从节点。例如测试本机 PostgreSQL 时，可在安装阶段执行以下命令。示例使用空密码，请按实际环境调整。
+
+```bash
+curl -sS http://127.0.0.1:1000/test -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+{
+  "database_only": true,
+  "database_driver": "postgres",
+  "postgres_master": "127.0.0.1", "postgres_port": 5432,
+  "postgres_user": "postgres", "postgres_pwd": "", "postgres_name": "sinking_admin"
+}
+JSON
+```
+
+第二步去掉 `database_only`，同时提交数据库、缓存和队列参数。例如使用 PostgreSQL、Redis 缓存和 NATS 队列时，向 `/test` 提交以下 JSON。
+
+```json
+{
+  "database_driver": "postgres",
+  "postgres_master": "127.0.0.1", "postgres_port": 5432,
+  "postgres_user": "postgres", "postgres_pwd": "", "postgres_name": "sinking_admin",
+  "redis_host": "127.0.0.1", "redis_port": 6379, "redis_db": 0, "redis_pwd": "",
+  "queue_driver": "nats",
+  "nats_host": "127.0.0.1", "nats_port": 4222, "nats_user": "", "nats_pwd": ""
+}
+```
+
+最后一步在完整连接参数上加 `account` 和 `password`，提交到 `/install`。已有超级管理员时保留原账号。新建账号时留空密码会自动生成，请及时保存响应里的 `data.password`。
 
 两个接口都会核对连接参数与当前进程的[环境变量](operations.md#配置从哪里读)。若提示某一项不一致，请调整表单值，或修改环境变量并重启服务。测试返回 `data.create_database: true` 表示主库连接成功，目标数据库尚不存在，正式安装时才会尝试创建。
 

@@ -98,7 +98,7 @@ go run .
 | 应用 | 运行依赖 | 构建入口 |
 | --- | --- | --- |
 | Sinking-Consul | 内嵌 SQLite | [镜像构建](doc/sinking-consul/docker.md) · [Dockerfile](sinking-consul/build/Dockerfile) |
-| Sinking-Admin | MySQL + Redis | [镜像构建](doc/sinking-admin/docker.md) · [Dockerfile](sinking-admin/build/Dockerfile) |
+| Sinking-Admin | MySQL 或 PostgreSQL，Redis 缓存，队列可选 Redis 或 NATS JetStream | [镜像构建](doc/sinking-admin/docker.md) · [Dockerfile](sinking-admin/build/Dockerfile) |
 
 ## 社区
 

@@ -11,7 +11,9 @@
 | [web](../../sinking-admin/web/) | Node.js 24 与 Yarn Classic 1.22 | 编译 Umi 页面，运行 TypeScript 检查 |
 | [server](../../sinking-admin/server/go.mod) | Go 1.27.4 | 编译 HTTP 服务、业务模块和嵌入资源 |
 | [build](../../sinking-admin/build/) | Docker BuildKit | 制作 Linux 镜像 |
-| 数据库和缓存 | MySQL 8.4、Redis 7 | 网页安装和运行时使用。仅编译时无需连接这两项服务 |
+| 数据库 | MySQL 或 PostgreSQL | 保存业务数据，两者均支持主从读写分离 |
+| 缓存 | Redis | 保存缓存、分布式锁和 WebSocket 路由 |
+| 消息队列 | Redis 或 NATS JetStream | 默认复用缓存的 Redis 连接。选择 NATS 时需额外启用 JetStream |
 
 以下各节从仓库根目录开始。
 
@@ -27,10 +29,11 @@ cp -R dist/. ../server/public/dist/
 test -s ../server/public/dist/index.html
 ls ../server/public/dist/umi.*.js
 test -s ../server/public/install/index.html
-test -s ../server/public/install/install.sql
+test -s ../server/public/install/mysql.sql
+test -s ../server/public/install/postgres.sql
 ```
 
-[Umi](../../sinking-admin/web/config/config.ts) 将管理页面输出到 `web/dist`。上面的 `cp` 命令把构建产物复制到 `server/public/dist`，覆盖仓库中的占位首页。安装页和建表脚本单独存放在 [server/public/install](../../sinking-admin/server/public/install/)，替换 `dist` 时会保留这两个文件。
+[Umi](../../sinking-admin/web/config/config.ts) 将管理页面输出到 `web/dist`。上面的 `cp` 命令把构建产物复制到 `server/public/dist`，覆盖仓库中的占位首页。安装页和建表脚本单独存放在 [server/public/install](../../sinking-admin/server/public/install/)，替换 `dist` 时会保留这些文件。
 
 ## 编译后端
 
@@ -41,24 +44,26 @@ go build -mod=readonly -o server .
 go vet -mod=readonly ./...
 ```
 
-[public.go](../../sinking-admin/server/public/public.go) 在编译时嵌入 `dist` 和 `install` 两个目录。安装页面和[建表脚本](../../sinking-admin/server/public/install/install.sql) 都从 `public.Install` 读取。修改任一资源后都需要重新编译后端。编译过程不操作数据库。
+[public.go](../../sinking-admin/server/public/public.go) 在编译时嵌入 `dist` 和 `install` 两个目录。安装程序根据数据库驱动读取 [mysql.sql](../../sinking-admin/server/public/install/mysql.sql) 或 [postgres.sql](../../sinking-admin/server/public/install/postgres.sql)。修改页面或脚本后需要重新编译后端。编译过程不操作数据库。
 
 ## 首次网页安装
 
-准备好 MySQL 8.4 和 Redis 7，在服务端目录启动程序。
+准备好数据库和 Redis，在服务端目录启动程序。使用默认组合时可选 MySQL 8.4 和 Redis 7。使用 Redis 队列需要 Redis 6.2 或更高版本。选择 NATS 队列时仍需 Redis。
 
 ```bash
 cd sinking-admin/server
 ./server run
 ```
 
-启动时，MySQL 主库地址 `mysql.master` 或 Redis 地址 `redis.host` 缺少任意一项，服务就只开放安装页面和安装接口。可以不创建配置文件，也可以[只配置监听地址和端口](operations.md#配置从哪里读)。如果已通过文件或环境变量提供两个地址，服务会直接启动业务，不执行建表脚本。
+首次启动可以不创建配置文件，也可以[只配置监听地址和端口](operations.md#配置从哪里读)。程序检查所选数据库的主库地址（默认 `mysql.master`，选择 PostgreSQL 时为 `postgres.master`）和 `redis.host`。缺少任一地址时只开放安装页面和安装接口。若已通过文件或环境变量提供两个地址，服务会直接启动业务，不执行建表脚本。
 
 1. 在本机打开[服务首页](http://127.0.0.1:1000/)进入安装页面。远程安装请使用 HTTPS 或可信隧道。首次安装无需登录，任何能访问安装页的人都能提交配置，请在安装完成后再对外开放服务。
-2. 填写 **MySQL** 主库地址、端口、数据库名、用户名和密码。例如主库填 `127.0.0.1`，端口填 `3306`，库名填 `sinking_admin`。单库可留空从库。点击**下一步**会检查主库和已配置的从库。库不存在时，安装账号需要建库权限。也可预先建好空库，授予该账号在库内建表和读写数据的权限。
-3. 填写 **Redis** 地址、端口、密码和库号。本机示例为 `127.0.0.1`、`6379`、空密码、库号 `0`。点击**下一步**会同时检查 MySQL 和 Redis，连接成功后进入管理员设置。测试不会创建数据库、表或配置文件。两项服务的地址都要从 Admin 进程所在的环境访问，容器内的 `127.0.0.1` 指向容器自身。
+2. 选择 **MySQL**（默认端口 `3306`，用户名 `root`）或 **PostgreSQL**（默认端口 `5432`，用户名 `postgres`），填写主库地址、库名和凭据。库名默认 `sinking_admin`，单库可留空从库。点击**下一步**检查主库和已配置的从库。目标库不存在时，安装账号需要建库权限，PostgreSQL 还需能连接维护库 `postgres`。也可预先建好空库，授予账号建表和读写权限。
+3. 填写 **Redis** 地址、端口、密码和库号。本机示例为 `127.0.0.1`、`6379`、空密码、库号 `0`。消息队列选 **Redis** 时共用上述连接。选 **NATS JetStream** 时另填 NATS 地址、端口（默认 `4222`）及认证信息。使用令牌时用户名留空，将令牌填入密码框。点击**下一步**检查数据库、缓存和所选队列，成功后进入管理员设置。
 4. 设置**超级管理员**账号和初始密码。账号默认 `admin`，可使用 5 至 20 位英文字母或数字。密码可填 6 至 20 个字符，最多 72 字节，留空则自动生成。接入已有超级管理员的数据库时，会保留原账号和密码。
-5. 点击**开始安装**。服务检查连接、执行[建表脚本](../../sinking-admin/server/public/install/install.sql)并初始化业务服务。**自动生成的密码只显示一次**，保存后点击[登录后台](http://127.0.0.1:1000/#/admin/login)，输入超级管理员账号和密码。
+5. 点击**开始安装**。服务检查连接、创建数据表并初始化业务服务。**自动生成的密码只显示一次**，保存后点击[登录后台](http://127.0.0.1:1000/#/admin/login)，输入超级管理员账号和密码。
+
+两次[连接测试](routes.md#安装接口)都不会建库、建表或保存配置。地址需从 Admin 进程所在的环境访问，容器内的 `127.0.0.1` 指向容器自身。[节点配置示例](operations.md#数据库缓存和队列配置)展示了主从和多节点 NATS 的填写方式。
 
 安装成功后，服务将配置保存到 `data/server/application.yml`，关闭安装入口并在同一端口提供业务接口，无需重启。安装失败时按页面提示修正后重试，已创建的表会保留。
 

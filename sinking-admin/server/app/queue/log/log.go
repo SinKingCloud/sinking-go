@@ -2,6 +2,7 @@ package log
 
 import (
 	"fmt"
+
 	"server/app/model"
 	"server/app/util/queue"
 	"server/global"
@@ -14,11 +15,13 @@ type Message struct {
 	Log *model.TaskLog
 }
 
-// Register 注册任务队列
+// Register 注册任务日志队列。
 func Register() (*queue.UnicastClient[*Message], error) {
-	producerThreadNum := 1
-	consumerThreadNum := 1
-	ins, err := queue.RegisterRedisUnicast[*Message](TopicName, producerThreadNum, consumerThreadNum, nil)
+	client, err := queue.New()
+	if err != nil {
+		return nil, err
+	}
+	ins, err := queue.RegisterUnicast[*Message](client, TopicName, 1, 1, nil)
 	if err != nil {
 		return nil, fmt.Errorf("初始化队列 %s 失败: %w", TopicName, err)
 	}

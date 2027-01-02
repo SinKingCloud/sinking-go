@@ -19,12 +19,16 @@ type Message struct {
 
 // Register 注册任务队列
 func Register() (*queue.UnicastClient[*Message], error) {
+	client, err := queue.New()
+	if err != nil {
+		return nil, err
+	}
 	producerThreadNum := runtime.NumCPU()
 	if producerThreadNum <= 0 {
 		producerThreadNum = 1
 	}
 	consumerThreadNum := producerThreadNum * 2
-	ins, err := queue.RegisterRedisUnicast[*Message](TopicName, producerThreadNum, consumerThreadNum, nil)
+	ins, err := queue.RegisterUnicast[*Message](client, TopicName, producerThreadNum, consumerThreadNum, nil)
 	if err != nil {
 		return nil, fmt.Errorf("初始化队列 %s 失败: %w", TopicName, err)
 	}

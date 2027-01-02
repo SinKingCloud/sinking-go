@@ -2,11 +2,11 @@
 
 [返回文档库](../README.md) · [项目介绍](../../sinking-admin/README.md) · [服务端](../../sinking-admin/server/) · [前端](../../sinking-admin/web/)
 
-Sinking-Admin 把用户中心、管理后台、支付、文件、实时消息和定时任务放在一个 Go 进程里。前后台分别登录，业务数据保存在 MySQL。Redis 在多个实例之间传递消息，保存缓存，并协调需要互斥的操作。部署时无需另外搭建服务注册中心。
+Sinking-Admin 把用户中心、管理后台、支付、文件、实时消息和定时任务放在一个 Go 进程里。前后台分别登录，业务数据保存在 MySQL 或 PostgreSQL。Redis 提供缓存、分布式锁和 WebSocket 路由。消息队列默认复用 Redis，也可选择 NATS JetStream。部署时无需另外搭建服务注册中心。
 
 ## 从哪里开始
 
-- **首次运行**时，启动服务并打开[网页安装](quickstart.md#首次网页安装)，填写 MySQL、Redis 和超级管理员信息。
+- **首次运行**时，启动服务并打开[网页安装](quickstart.md#首次网页安装)，选择数据库和消息队列，填写连接信息并设置超级管理员。
 - **准备发布**时，按 [镜像构建](docker.md) 打包前端和后端，并检查镜像平台和默认入口。
 - **已有服务**时，先用 [检查程序](examples/check.py) 验证站点信息和登录拦截，再试 [菜单和任务](workflows.md)。
 - **参与开发**时，建议先看 [模块和数据表](architecture.md)，再从 [路由表](routes.md) 找到具体接口。
@@ -21,7 +21,7 @@ Sinking-Admin 把用户中心、管理后台、支付、文件、实时消息和
 | 查找接口路径、字段与处理函数 | [HTTP 路由索引](routes.md) | 从完整路径直接跳到对应控制器 |
 | 配置权限、任务和支付 | [业务操作示例](workflows.md) | 创建只读控件、运行一次测试任务，核对支付回调 |
 | 上传和预览文件 | [本地存储示例](workflows.md#创建本地存储通道和上传场景) | 创建通道和场景，验证普通上传、分片续传与[多实例共享](operations.md#多实例共享本地文件) |
-| 连接 MySQL 主从和 Redis | [节点配置示例](operations.md#mysql-和-redis-节点配置) | 核对主从地址、公共端口和 Redis 库号 |
+| 配置数据库、缓存和消息队列 | [节点配置示例](operations.md#数据库缓存和队列配置) | 核对数据库主从地址、Redis 库号和 NATS 认证方式 |
 | 查配置、平滑重启、核对多个实例 | [运行与排障](operations.md) | 检查端口、实例心跳、消息处理和任务日志 |
 | 修改代码、定位表和服务 | [单体结构与数据表](architecture.md) | 沿一条请求找到 HTTP、Service、Repository 和表定义 |
 | 复用项目内工具 | [工具包使用索引](util/README.md) | 查看验证、数据库、Redis、队列、存储、支付等示例 |

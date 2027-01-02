@@ -317,6 +317,15 @@ func RegisterRedisUnicast[T any](topicName string, producerThreadNum int, consum
 	return RegisterUnicast(topic, topicName, producerThreadNum, consumerThreadNum, consumerFunc)
 }
 
+// RegisterNatsUnicast 注册NATS单播消息队列实例
+func RegisterNatsUnicast[T any](topicName string, producerThreadNum int, consumerThreadNum int, consumerFunc func(param T) error, natsURL string, options ...interface{}) (*UnicastClient[T], error) {
+	topic, err := RegisterNatsQueueClient(natsURL, options...)
+	if err != nil {
+		return nil, errors.New("注册" + topicName + "单播消费实例失败: " + err.Error())
+	}
+	return RegisterUnicast(topic, topicName, producerThreadNum, consumerThreadNum, consumerFunc)
+}
+
 // RegisterMemoryBroadcast 注册内存广播消息队列实例
 func RegisterMemoryBroadcast[T any](topicName string, producerThreadNum int, consumerThreadNum int, consumerFunc func(param T) error) (*BroadcastClient[T], error) {
 	topic, err := RegisterMemoryQueueClient()
@@ -331,6 +340,15 @@ func RegisterRedisBroadcast[T any](topicName string, producerThreadNum int, cons
 	topic, err := RegisterRedisQueueClient(global.App.Redis.GetClient())
 	if err != nil {
 		return nil, errors.New("注册" + topicName + "广播消费实例失败")
+	}
+	return RegisterBroadcast(topic, topicName, producerThreadNum, consumerThreadNum, consumerFunc)
+}
+
+// RegisterNatsBroadcast 注册NATS广播消息队列实例
+func RegisterNatsBroadcast[T any](topicName string, producerThreadNum int, consumerThreadNum int, consumerFunc func(param T) error, natsURL string, options ...interface{}) (*BroadcastClient[T], error) {
+	topic, err := RegisterNatsQueueClient(natsURL, options...)
+	if err != nil {
+		return nil, errors.New("注册" + topicName + "广播消费实例失败: " + err.Error())
 	}
 	return RegisterBroadcast(topic, topicName, producerThreadNum, consumerThreadNum, consumerFunc)
 }

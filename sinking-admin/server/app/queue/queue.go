@@ -22,6 +22,11 @@ var (
 
 // Init 初始化消息队列
 func Init() (err error) {
+	defer func() {
+		if err != nil {
+			Close()
+		}
+	}()
 	if UserLog, err = queueUserLog.Register(); err != nil {
 		return err
 	}
@@ -69,4 +74,5 @@ func Close() {
 		}
 	})
 	wg.Wait()
+	queue.CloseNats()
 }

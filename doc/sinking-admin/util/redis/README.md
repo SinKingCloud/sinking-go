@@ -6,7 +6,7 @@
 
 ## 初始化与连接归属
 
-[bootstrap.LoadCache](../../../../sinking-admin/server/bootstrap/cache.go) 通过[本地配置](../../../../sinking-admin/server/bootstrap/conf.go) 读取 `redis.host`、`redis.port`、`redis.pwd`、`redis.db`。对应环境变量为 `REDIS_HOST`、`REDIS_PORT`、`REDIS_PWD`、`REDIS_DB`。单播队列使用 `XAUTOCLAIM`，需要 Redis 6.2 或更高版本。完整示例见 [MySQL 和 Redis 节点配置](../../operations.md#mysql-和-redis-节点配置)。
+[bootstrap.LoadCache](../../../../sinking-admin/server/bootstrap/cache.go) 通过[本地配置](../../../../sinking-admin/server/bootstrap/conf.go) 读取 `redis.host`、`redis.port`、`redis.pwd`、`redis.db`。对应环境变量为 `REDIS_HOST`、`REDIS_PORT`、`REDIS_PWD`、`REDIS_DB`。选择 Redis 队列时，单播使用 `XAUTOCLAIM`，需要 Redis 6.2 或更高版本。完整示例见[数据库、缓存和队列配置](../../operations.md#数据库缓存和队列配置)。
 
 | 方法 | 行为 |
 | --- | --- |
@@ -16,7 +16,7 @@
 
 `host` 和 `port` 分别填写，客户端只使用一个地址。例如 `redis.NewClient("redis-1", "6379", password, 0)` 连接 `redis-1:6379`。多个 Admin 实例可共用同一 Redis 地址和逻辑库。
 
-`global.App.Redis` 与 `global.App.Cache` 指向同一对象，队列也复用该客户端。启动时还会调用 [str.InitSnowWorker](../../../../sinking-admin/server/app/util/str/snow_flake.go) 分配首批 ID，连接或分配失败都会使 `LoadCache` 返回错误。运行中请保留 ID 序列、锁和[队列](../queue/README.md)数据。等请求、任务和消费者结束后，由 [bootstrap.Close](../../../../sinking-admin/server/bootstrap/bootstrap.go) 统一关闭共享连接。
+`global.App.Redis` 与 `global.App.Cache` 指向同一对象。Redis 队列复用该客户端。选择 NATS 队列时，缓存、分布式锁、WebSocket 路由和 ID 分配仍依赖 Redis。启动时调用 [str.InitSnowWorker](../../../../sinking-admin/server/app/util/str/snow_flake.go) 分配首批 ID，连接或分配失败都会使 `LoadCache` 返回错误。等请求、任务和消费者结束后，由 [bootstrap.Close](../../../../sinking-admin/server/bootstrap/bootstrap.go) 统一关闭共享连接。
 
 ## 示例
 

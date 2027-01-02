@@ -67,7 +67,7 @@ func EncodeTime(t time.Time) ([]byte, error) {
 `str.DateTime` 底层是 `time.Time`，输出格式为 `2006-01-02 15:04:05`，不带时区和小数秒。`MarshalJSON` 和 `String` 是指针接收者，单独编码时像示例一样传入 `&dt`。
 
 - 时间零值在 JSON 中写为 `null`，在数据库中写为 `NULL`。`String()` 仅在指针为 nil 时返回空串。
-- `UnmarshalJSON` 处理上述文本和 `null`，`Scan` 接受 `nil`、`time.Time`、`string`、`[]byte`。空值会清零，文本按 `time.Local` 解析，驱动传入的 `time.Time` 直接保留。
+- `UnmarshalJSON` 处理上述文本和 `null`，`Scan` 接受 `nil`、`time.Time`、`string`、`[]byte`。空值会清零，MySQL 的 `datetime` 和 PostgreSQL 的 `timestamp` 均不含时区，读取时将日期和时间按 `time.Local` 解析。
 - `NewTimeTool()` 的 `GetZeroTime(d)`、`GetFirstDateOfMonth(d)`、`GetLastDateOfMonth(d)` 分别返回当天、月首和月末当天的零点，保留原时区。查询整月使用示例中的左闭右开区间，避免漏掉月末最后一天。
 
 ## 业务编号

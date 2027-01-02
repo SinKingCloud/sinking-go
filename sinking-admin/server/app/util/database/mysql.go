@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net"
 	"slices"
 	"strings"
 	"time"
@@ -39,11 +40,11 @@ func NewMysql(master []string, slave []string, port string, user string, pwd str
 		return db
 	}
 	for i, host := range slices.Concat(master, slave) {
-		host = strings.ReplaceAll(host, " ", "")
+		host = strings.Trim(strings.TrimSpace(host), "[]")
 		if host == "" {
 			continue
 		}
-		config.Addr = host + ":" + port
+		config.Addr = net.JoinHostPort(host, port)
 		connector, err := driver.NewConnector(config)
 		if err != nil {
 			db.DbError = err

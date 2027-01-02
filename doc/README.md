@@ -28,10 +28,10 @@
 | 构建 | [源码运行](sinking-consul/quickstart.md) · [构建镜像](sinking-consul/docker.md) | [前后端构建](sinking-admin/quickstart.md) · [构建镜像](sinking-admin/docker.md) |
 | 业务操作 | [管理节点和配置](sinking-consul/operations.md) | [菜单、权限、任务、文件和支付](sinking-admin/workflows.md) |
 | 接口 | [HTTP 手册](sinking-consul/api.md) · [Go 客户端](sinking-consul/client.md) | [调用示例](sinking-admin/api.md) · [完整路由表](sinking-admin/routes.md) |
-| 扩容 | [双节点注册与同步](sinking-consul/cluster.md) | [共用 MySQL 和 Redis](sinking-admin/operations.md) |
+| 扩容 | [双节点注册与同步](sinking-consul/cluster.md) | [共用数据库、Redis 和消息队列](sinking-admin/operations.md) |
 | 阅读源码 | [组件与数据流](sinking-consul/README.md) | [目录、服务与数据表](sinking-admin/architecture.md) |
 
-Consul 节点各自持有 SQLite 文件，通过集群接口同步。Admin 实例共享 MySQL 和 Redis，可独立运行，无需先部署 Consul。两个应用都有名为 `server` 的 Go 模块，工具包也有同名目录，使用示例时先确认自己所在的项目。
+Consul 节点各自持有 SQLite 文件，通过集群接口同步。Admin 实例共享数据库、Redis 和消息队列，可独立运行，无需先部署 Consul。两个应用都有名为 `server` 的 Go 模块，工具包也有同名目录，使用示例时先确认自己所在的项目。
 
 ## 阅读与验证
 

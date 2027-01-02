@@ -75,16 +75,31 @@ func (s *Queue) SetHandler(handler *Handler) {
 func (s *Queue) listen() error {
 	producers := runtime.NumCPU()
 	consumers := producers * 2
-	var err error
-	s.searchUnicast, err = queue.RegisterRedisUnicast[*Message](TopicName+"-send", producers, consumers, nil)
+
+	// Stop 会关闭客户端的所有订阅，三个订阅各自管理生命周期。
+	client, err := queue.New()
 	if err != nil {
 		return err
 	}
-	s.sendUnicast, err = queue.RegisterRedisBroadcast[*Message](s.Name(false), producers, consumers, nil)
+	s.searchUnicast, err = queue.RegisterUnicast[*Message](client, TopicName+"-send", producers, consumers, nil)
 	if err != nil {
 		return err
 	}
-	s.sendBroadcast, err = queue.RegisterRedisBroadcast[*Message](s.Name(true), producers, consumers, nil)
+
+	client, err = queue.New()
+	if err != nil {
+		return err
+	}
+	s.sendUnicast, err = queue.RegisterBroadcast[*Message](client, s.Name(false), producers, consumers, nil)
+	if err != nil {
+		return err
+	}
+
+	client, err = queue.New()
+	if err != nil {
+		return err
+	}
+	s.sendBroadcast, err = queue.RegisterBroadcast[*Message](client, s.Name(true), producers, consumers, nil)
 	return err
 }
 
@@ -160,7 +175,7 @@ func (s *Queue) consumeLocalAllMessage(message *Message) error {
 
 // Register 注册消息队列
 func Register() (*Queue, error) {
-	client, err := queue.RegisterRedisQueueClient(global.App.Redis.GetClient())
+	client, err := queue.New()
 	if err != nil {
 		return nil, err
 	}

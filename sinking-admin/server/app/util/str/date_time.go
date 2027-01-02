@@ -52,6 +52,10 @@ func (t *DateTime) Scan(v interface{}) error {
 		*t = DateTime(time.Time{})
 		return nil
 	case time.Time:
+		// DATETIME 和 timestamp 均不带时区，按写入时的本地日期和时间还原。
+		if !vt.IsZero() && vt.Location() != time.Local {
+			vt = time.Date(vt.Year(), vt.Month(), vt.Day(), vt.Hour(), vt.Minute(), vt.Second(), vt.Nanosecond(), time.Local)
+		}
 		*t = DateTime(vt)
 		return nil
 	case string:

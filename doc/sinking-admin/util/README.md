@@ -18,11 +18,11 @@
 
 | 包 | 什么时候用 | 入口或注意点 |
 | --- | --- | --- |
-| [database](database/README.md) | MySQL 主从读写分离、事务与连接池 | [启动流程](../../../sinking-admin/server/bootstrap/database.go) 调用 `NewMysql`，数据表见[单体结构](../architecture.md) |
+| [database](database/README.md) | MySQL 和 PostgreSQL 主从读写分离、事务与连接池 | [启动流程](../../../sinking-admin/server/bootstrap/database.go) 按配置调用 `NewMysql` 或 `NewPostgresSql`，数据表见[单体结构](../architecture.md) |
 | [repository](repository/README.md) | 在单表仓储中复用分页查询 | `Repository[T].SelectPage` 负责查询和生成下一页位置 |
 | [page](page/README.md) | 传递分页请求与响应 | `Query` 和 `Result[T]` 支持页码和游标两种模式 |
 | [cache](cache/README.md) | 向业务服务注入缓存能力 | `cache.Interface` 的过期时间单位为毫秒 |
-| [redis](redis/README.md) | Redis 连接、缓存、计数和分布式锁 | [启动时](../../../sinking-admin/server/bootstrap/cache.go) 创建共享客户端，缓存与队列共用同一实例 |
+| [redis](redis/README.md) | Redis 连接、缓存、计数和分布式锁 | [启动时](../../../sinking-admin/server/bootstrap/cache.go) 创建共享客户端，选择 Redis 队列时复用缓存连接 |
 
 列表接口按 [context](context/README.md) → [page](page/README.md) → [repository](repository/README.md) 的顺序阅读。控制器限制排序字段，服务确定用户可见范围，仓储执行查询。改变筛选条件或排序后，从第一页重新请求。
 
@@ -30,7 +30,7 @@
 
 | 包 | 什么时候用 | 入口或注意点 |
 | --- | --- | --- |
-| [queue](queue/README.md) | 在实例间投递任务或广播通知 | 单播用 Redis Streams，广播用发布订阅。业务队列在 [app/queue](../../../sinking-admin/server/app/queue/queue.go) 注册 |
+| [queue](queue/README.md) | 在实例间投递任务或广播通知 | 支持 Redis Streams 和 Pub/Sub，或使用 NATS JetStream 处理单播和广播。业务队列在 [app/queue](../../../sinking-admin/server/app/queue/queue.go) 注册 |
 | [cron](cron/README.md) | 在进程内按表达式调度函数 | 多实例任务使用 [Task](../../../sinking-admin/server/app/service/task/lifecycle.go) 调度和投递，执行和去重见[任务消费者](../../../sinking-admin/server/app/service/task/queue.go) |
 | [cmd](cmd/README.md) | 执行受控脚本并收集日志 | `NewScriptExec` 的调用方式见[计划任务执行逻辑](../../../sinking-admin/server/app/service/task/job.go) |
 | [daemon](daemon/README.md) | 管理前后台进程、就绪通知、重启和系统自启动 | [命令入口](../../../sinking-admin/server/app/command/server.go) 创建管理器，[HTTP 服务](../../../sinking-admin/server/app/http/http.go) 通知就绪 |
